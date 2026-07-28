@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOPP Statistical Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,200;0,300;0,400;0,600;0,700;1,300&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d1117;--ink2:#3d4556;--ink3:#6e7a8a;
+  --bg:#f2f4f7;--paper:#fff;--rule:#dde1e8;
+  --blue:#1e40af;--teal:#0d7067;--amber:#92530c;
+  --red:#991b1b;--green:#166534;--purple:#5b21b6;
+  --good:#dcfce7;--good-t:#166534;
+  --mod:#fef9c3;--mod-t:#854d0e;
+  --poor:#ffedd5;--poor-t:#9a3412;
+  --xpoor:#fee2e2;--xpoor-t:#991b1b;
+}
+body{font-family:"IBM Plex Sans",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+header{background:var(--ink);color:#fff;padding:0}
+.header-inner{max-width:1200px;margin:0 auto;padding:48px 32px 40px;display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end}
+.label{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6e8aaa;margin-bottom:12px}
+h1{font-size:clamp(24px,3vw,38px);font-weight:700;line-height:1.15;max-width:560px}
+h1 em{color:#5b8dd9;font-style:normal}
+.header-meta{font-size:12px;color:#7a96b0;margin-top:14px;line-height:2}
+.big-r{text-align:right}
+.big-r-num{font-family:"IBM Plex Mono",monospace;font-size:52px;font-weight:500;color:#5b8dd9;line-height:1}
+.big-r-sub{font-size:11px;color:#7a96b0;text-transform:uppercase;letter-spacing:1.5px;margin-top:4px}
+.kpi-bar{background:var(--blue);display:grid;grid-template-columns:repeat(6,1fr)}
+.kpi{padding:16px 18px;border-right:1px solid rgba(255,255,255,.12);color:#fff}
+.kpi:last-child{border-right:none}
+.kpi-v{font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:500;margin-bottom:2px}
+.kpi-l{font-size:10px;color:#93c5fd;text-transform:uppercase;letter-spacing:.8px}
+main{max-width:1200px;margin:0 auto;padding:36px 32px 80px}
+section{margin-bottom:52px}
+.sec-label{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-bottom:6px}
+h2{font-size:20px;font-weight:700;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid var(--rule)}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:22px;margin-bottom:18px}
+.card-title{font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card-sub{font-size:11px;color:var(--ink3);margin-bottom:14px;line-height:1.5}
+.badge{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;color:#fff;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.b-teal{background:var(--teal)}.b-blue{background:var(--blue)}.b-amber{background:var(--amber)}.b-red{background:var(--red)}.b-purple{background:var(--purple)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.corr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.corr-card{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:16px;text-align:center}
+.corr-r{font-family:"IBM Plex Mono",monospace;font-size:28px;font-weight:500;margin-bottom:4px}
+.corr-pair{font-size:11px;color:var(--ink2);font-weight:600;margin-bottom:4px}
+.corr-sig{font-size:10px;color:var(--ink3)}
+.corr-bar{height:4px;border-radius:2px;margin-top:10px;transition:width .4s}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px;padding:8px 10px;border-bottom:2px solid var(--rule);text-align:left;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f7f9fc}
+.rn{font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--ink3);width:20px}
+.pill{display:inline-block;padding:2px 8px;border-radius:3px;font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;min-width:34px;text-align:center}
+.pg{background:var(--good);color:var(--good-t)}.pm{background:var(--mod);color:var(--mod-t)}
+.pp{background:var(--poor);color:var(--poor-t)}.px{background:var(--xpoor);color:var(--xpoor-t)}
+.finding{border-left:3.5px solid var(--blue);background:#eff6ff;padding:14px 18px;border-radius:0 6px 6px 0;margin-bottom:12px}
+.finding.g{border-color:var(--teal);background:#f0fdf9}
+.finding.w{border-color:var(--amber);background:#fffbeb}
+.finding.r{border-color:var(--red);background:#fff1f2}
+.ft{font-weight:700;font-size:13px;margin-bottom:4px}
+.fp{font-size:12px;color:var(--ink2);line-height:1.55}
+.stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}
+.stat-box{background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:14px}
+.stat-label{font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+.stat-val{font-family:"IBM Plex Mono",monospace;font-size:16px;font-weight:500;margin-bottom:2px}
+.stat-detail{font-size:10px;color:var(--ink3)}
+footer{text-align:center;padding:24px;font-size:11px;color:var(--ink3);border-top:1px solid var(--rule)}
+@media(max-width:800px){.grid-2,.grid-3,.corr-grid,.stat-row{grid-template-columns:1fr}.kpi-bar{grid-template-columns:1fr 1fr 1fr}.header-inner{grid-template-columns:1fr}}
+
+/* tabs */
+.tabbar-wrap{background:var(--paper);border-bottom:1px solid var(--rule)}
+.tabs{max-width:1200px;margin:0 auto;padding:0 32px;display:flex;gap:2px}
+.tabs button{font-family:"IBM Plex Sans",sans-serif;font-size:13px;font-weight:600;color:var(--ink3);background:none;border:none;border-bottom:3px solid transparent;padding:14px 20px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button.active{color:var(--blue);border-bottom-color:var(--blue)}
+.pmain{max-width:1200px;margin:0 auto;padding:36px 32px 80px}
+/* pcr predictor */
+.krow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3);margin-bottom:16px;flex-wrap:wrap}
+.krow button{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:500;color:var(--ink2);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:5px 12px;cursor:pointer}
+.krow button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pcr-in{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.pfield .pf-h{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.pfield .pf-h b{font-family:"IBM Plex Mono",monospace;color:var(--blue)}
+.pfield input[type=range]{width:100%;accent-color:var(--blue)}
+.pcr-out{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.predbox{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:18px 20px;text-align:center}
+.predbox .pl{font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px}
+.predbox .pv{font-family:"IBM Plex Mono",monospace;font-size:44px;font-weight:500;line-height:1.1;margin:6px 0 4px;color:var(--blue)}
+.predbox .pu{font-size:11px;color:var(--ink3)}
+.scree-row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:12px}
+.scree-row .lab{width:32px;font-family:"IBM Plex Mono",monospace;color:var(--ink3)}
+.scree-row .bar{height:15px;background:var(--blue);border-radius:3px;min-width:2px}
+.scree-row .pct{font-family:"IBM Plex Mono",monospace;color:var(--ink2)}
+/* ===== pass/fail analyzer (scoped to #tab-passfail) ===== */
+#tab-passfail{--blue:#234083;          
+  --green:#6dbe4b;         
+  --lblue:#345e9e;         
+  --blue-tint:#e9edf5;     
+  --green-tint:#eef7e9;    
+  --gray-dark:#4b4f56;
+  --gray-mid:#8a8f98;
+  --gray-tint:#efeff1;
+  --ink:#1d2330;
+  --head:'Titillium Web', Arial, sans-serif;
+  --body:'Proxima Nova', Arial, sans-serif;}
+#tab-passfail *{box-sizing:border-box}
+#tab-passfail{margin:0;background:#f7f8fa;color:var(--ink);font-family:var(--body);font-size:14px}
+#tab-passfail header{background:var(--blue);color:#fff;padding:26px 32px 22px}
+#tab-passfail header h1{font-family:var(--head);font-weight:200;font-size:34px;margin:0;letter-spacing:.5px}
+#tab-passfail header .caption{font-family:var(--head);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:2px;color:#b9c6e2;margin-top:6px}
+#tab-passfail header .caption b{color:var(--green);font-weight:700}
+#tab-passfail .wrap{max-width:1180px;margin:0 auto;padding:22px 24px 48px}
+#tab-passfail .summary{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+#tab-passfail .stat{background:#fff;border:1px solid #e3e6ec;border-radius:10px;padding:14px 22px;min-width:150px;flex:1}
+#tab-passfail .stat .num{font-family:var(--head);font-weight:300;font-size:36px;line-height:1.1}
+#tab-passfail .stat .lbl{font-family:var(--head);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:1.5px;color:var(--gray-mid);margin-top:2px}
+#tab-passfail .stat.pass .num{color:var(--green)}
+#tab-passfail .stat.fail .num{color:var(--gray-dark)}
+#tab-passfail .stat.total .num{color:var(--blue)}
+#tab-passfail .panel{background:#fff;border:1px solid #e3e6ec;border-radius:10px;padding:18px 20px;margin-bottom:20px}
+#tab-passfail .panel-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+#tab-passfail .panel-head h2{font-family:var(--head);font-weight:600;font-size:19px;color:var(--blue);margin:0}
+#tab-passfail .panel-head button{font-family:var(--head);font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--lblue);background:none;border:1px solid var(--lblue);border-radius:6px;padding:6px 14px;cursor:pointer}
+#tab-passfail .panel-head button:hover{background:var(--blue-tint)}
+#tab-passfail .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+#tab-passfail .crit{background:#fbfcfd;border:1px solid #e7eaf0;border-radius:8px;padding:12px 14px}
+#tab-passfail .crit .name{font-family:var(--head);font-weight:700;font-size:13px;color:var(--blue)}
+#tab-passfail .crit .rule{font-size:12px;color:var(--gray-mid);margin:2px 0 8px}
+#tab-passfail .crit .rule b{color:var(--ink)}
+#tab-passfail .crit .val{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#tab-passfail .crit .val input[type=number]{width:74px;font-family:var(--head);font-weight:600;font-size:18px;color:var(--ink);border:1px solid #dfe3ea;border-radius:6px;padding:3px 6px}
+#tab-passfail .crit .val .unit{font-size:12px;color:var(--gray-mid)}
+#tab-passfail .crit input[type=range]{width:100%;accent-color:var(--blue)}
+#tab-passfail .crit .count{font-size:12px;color:var(--gray-mid);margin-top:6px}
+#tab-passfail .crit .count b{color:var(--green)}
+#tab-passfail .filters{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+#tab-passfail .chip{font-family:var(--head);font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:6px 16px;border-radius:20px;border:1px solid #d8dce4;background:#fff;color:var(--gray-dark);cursor:pointer}
+#tab-passfail .chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+#tab-passfail .filters .hint{font-size:12px;color:var(--gray-mid);margin-left:auto}
+#tab-passfail .tablewrap{background:#fff;border:1px solid #e3e6ec;border-radius:10px;overflow:auto;max-height:64vh}
+#tab-passfail table{border-collapse:collapse;width:100%;min-width:860px}
+#tab-passfail thead th{position:sticky;top:0;background:var(--blue);color:#fff;font-family:var(--head);font-weight:600;font-size:12.5px;text-align:left;padding:10px 12px;cursor:pointer;user-select:none;white-space:nowrap;z-index:2}
+#tab-passfail thead th .dir{color:var(--green);font-size:11px}
+#tab-passfail tbody td{padding:8px 12px;border-top:1px solid #eef0f4;white-space:nowrap}
+#tab-passfail tbody tr:hover td{background:var(--blue-tint)}
+#tab-passfail td.oil{font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#tab-passfail td.c{text-align:center;font-weight:700;letter-spacing:.3px}
+#tab-passfail td.c .mk{display:inline-block;width:14px;font-weight:700}
+#tab-passfail td.c.ok{background:var(--green-tint);color:var(--green)}
+#tab-passfail td.c.ok .mk{color:var(--green)}
+#tab-passfail td.c.bad{background:var(--gray-tint);color:var(--gray-dark)}
+#tab-passfail td.c.bad .mk{color:var(--gray-dark)}
+#tab-passfail td.c.na{color:var(--gray-mid)}
+#tab-passfail .badge{font-family:var(--head);font-weight:700;font-size:11.5px;letter-spacing:1.2px;padding:4px 12px;border-radius:14px;color:#fff;display:inline-block}
+#tab-passfail .badge.pass{background:var(--green)}
+#tab-passfail .badge.fail{background:var(--gray-dark)}
+#tab-passfail .note{font-size:12px;color:var(--gray-mid);margin-top:14px;line-height:1.6;max-width:900px}
+</style>
+</head>
+<body>
+
+<header>
+<div class="header-inner">
+  <div>
+    <div class="label">Fluitec · PO03534 · 12-week TOPP test</div>
+    <h1>TOPP Test <em>Analysis Suite</em></h1>
+    <div class="header-meta">Pass / fail screening &nbsp;·&nbsp; chemistry → glassware prediction &nbsp;·&nbsp; correlation analysis &nbsp;·&nbsp; 51 oils</div>
+  </div>
+</div>
+</header>
+
+<div class="tabbar-wrap"><nav class="tabs">
+  <button class="active" data-tab="tab-passfail">Pass / Fail</button>
+  <button data-tab="tab-ols">Multiple Regression</button>
+  <button data-tab="tab-analysis">Correlation Analysis</button>
+</nav></div>
+
+<div class="tabpanel" id="tab-passfail">
+<header>
+  <h1>TOPP Oil Pass / Fail Analyzer</h1>
+  <div class="caption">Fluitec &nbsp;·&nbsp; PO03534 Summary &nbsp;·&nbsp; <b>12-Week Results</b> &nbsp;·&nbsp; 51 Oils</div>
+</header>
+
+<div class="wrap">
+
+  <div class="summary">
+    <div class="stat pass"><div class="num" id="nPass">–</div><div class="lbl">Pass</div></div>
+    <div class="stat fail"><div class="num" id="nFail">–</div><div class="lbl">Fail</div></div>
+    <div class="stat total"><div class="num" id="nTotal">–</div><div class="lbl">Oils Evaluated</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Pass Criteria — 12-Week Values</h2>
+      <button id="reset">Reset Defaults</button>
+    </div>
+    <div class="sliders" id="sliders"></div>
+  </div>
+
+  <div class="filters">
+    <button class="chip on" data-f="all">All</button>
+    <button class="chip" data-f="pass">Passing</button>
+    <button class="chip" data-f="fail">Failing</button>
+    <span class="hint">Click a column header to sort</span>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    RULER™ values are % aminic antioxidant remaining vs. new oil. MPC passes at or below the
+    threshold; RULER and RPVOT pass at or above it; glassware (GW) color and opacity pass at or
+    below it. An oil passes overall only if it meets every criterion with data available. Oils
+    missing glassware scores (e.g. V30 samples) are judged on the criteria present. Default
+    thresholds are common screening limits (MPC ΔE ≤ 30; RULER and RPVOT ≥ 25% of new) —
+    adjust the sliders to test where the boundaries should sit.
+  </p>
+
+</div>
+</div>
+
+<div class="tabpanel" id="tab-analysis" hidden>
+
+<div class="kpi-bar">
+  <div class="kpi"><div class="kpi-v">51</div><div class="kpi-l">Oils Tested</div></div>
+  <div class="kpi"><div class="kpi-v">38</div><div class="kpi-l">Complete 12wk</div></div>
+  <div class="kpi"><div class="kpi-v">0.783</div><div class="kpi-l">MPC–GW Color r</div></div>
+  <div class="kpi"><div class="kpi-v">0.833</div><div class="kpi-l">Color–Opacity r</div></div>
+  <div class="kpi"><div class="kpi-v">100%</div><div class="kpi-l">Optimal Color Wt.</div></div>
+  <div class="kpi"><div class="kpi-v">−0.49</div><div class="kpi-l">RPVOT–GW Color r</div></div>
+</div>
+
+<main>
+
+<!-- ── CORRELATION OVERVIEW ─────────────────────────────── -->
+<section>
+  <div class="sec-label">01 — Correlation Matrix</div>
+  <h2>All Variable Correlations at 12 Weeks (n=38)</h2>
+  <div class="corr-grid">
+    <div class="corr-card">
+      <div class="corr-pair">MPC ΔE → GW Color</div>
+      <div class="corr-r" style="color:#1e40af">0.783</div>
+      <div class="corr-sig">R² = 0.612 &nbsp;·&nbsp; ★★★ p<0.001</div>
+      <div class="corr-bar" style="width:78%;background:#1e40af"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">GW Color → GW Opacity</div>
+      <div class="corr-r" style="color:#5b21b6">0.833</div>
+      <div class="corr-sig">R² = 0.694 &nbsp;·&nbsp; ★★★ p<0.001</div>
+      <div class="corr-bar" style="width:83%;background:#5b21b6"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">MPC ΔE → GW Opacity</div>
+      <div class="corr-r" style="color:#0d7067">0.633</div>
+      <div class="corr-sig">R² = 0.401 &nbsp;·&nbsp; ★★★ p<0.001</div>
+      <div class="corr-bar" style="width:63%;background:#0d7067"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">RPVOT % → GW Color</div>
+      <div class="corr-r" style="color:#991b1b">−0.490</div>
+      <div class="corr-sig">R² = 0.240 &nbsp;·&nbsp; ★★ p<0.01</div>
+      <div class="corr-bar" style="width:49%;background:#991b1b"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">RPVOT % → MPC ΔE</div>
+      <div class="corr-r" style="color:#b45309">−0.338</div>
+      <div class="corr-sig">R² = 0.114 &nbsp;·&nbsp; ★ p<0.05</div>
+      <div class="corr-bar" style="width:34%;background:#b45309"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">Aminic % → GW Color</div>
+      <div class="corr-r" style="color:#6b7280">−0.153</div>
+      <div class="corr-sig">R² = 0.023 &nbsp;·&nbsp; n.s.</div>
+      <div class="corr-bar" style="width:15%;background:#6b7280"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">Aminic % → MPC ΔE</div>
+      <div class="corr-r" style="color:#6b7280">−0.339</div>
+      <div class="corr-sig">R² = 0.115 &nbsp;·&nbsp; ★ p<0.05</div>
+      <div class="corr-bar" style="width:34%;background:#6b7280"></div>
+    </div>
+    <div class="corr-card">
+      <div class="corr-pair">RPVOT % → Aminic %</div>
+      <div class="corr-r" style="color:#6b7280">0.339</div>
+      <div class="corr-sig">R² = 0.115 &nbsp;·&nbsp; ★ p<0.05</div>
+      <div class="corr-bar" style="width:34%;background:#6b7280"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SCATTER PLOTS ─────────────────────────────────────── -->
+<section>
+  <div class="sec-label">02 — Scatter Analysis</div>
+  <h2>Key Relationships (12-Week Data)</h2>
+
+  <div class="card">
+    <div class="card-title">MPC ΔE vs GW Color Score <span class="badge b-blue">r = 0.783 &nbsp;★★★</span></div>
+    <div class="card-sub">Strongest predictor relationship. MPC explains 61.2% of variance in GW Color Score (R²=0.612). Dashed line shows OLS regression fit. Hover for oil names.</div>
+    <canvas id="cMpcColor" height="340"></canvas>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">MPC ΔE vs GW Opacity <span class="badge b-teal">r = 0.633</span></div>
+      <div class="card-sub">Moderate correlation. Opacity shows more spread — some oils deposit color without thick films.</div>
+      <canvas id="cMpcOpacity" height="280"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">GW Color vs GW Opacity <span class="badge b-purple">r = 0.833</span></div>
+      <div class="card-sub">Strongest relationship in dataset. Oils that discolor tend to coat. Notable outliers at bottom-right: surface discoloration without film buildup.</div>
+      <canvas id="cColorOpacity" height="280"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">RPVOT % vs GW Color <span class="badge b-red">r = −0.490 ★★★</span></div>
+      <div class="card-sub">Significant but weak inverse correlation. High RPVOT retention offers partial protection — but is not a reliable deposit predictor on its own.</div>
+      <canvas id="cRpvotGwc" height="280"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">RULER Aminic % vs GW Color <span class="badge" style="background:#6b7280">r = −0.153 n.s.</span></div>
+      <div class="card-sub">Not statistically significant. Aminic retention is essentially uncorrelated with glassware deposit formation — a critical finding for condition monitoring.</div>
+      <canvas id="cAminicGwc" height="280"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ── OPTIMAL WEIGHT ─────────────────────────────────────── -->
+<section>
+  <div class="sec-label">03 — Optimal GW Score Weighting</div>
+  <h2>What Color/Opacity Mix Best Predicts MPC?</h2>
+  <div class="card">
+    <div class="card-title">Pearson r vs Color Weight in Combined GW Score <span class="badge b-blue">Optimal: 100% Color</span></div>
+    <div class="card-sub">Each point shows the Pearson r between MPC ΔE and a weighted composite GW score (w × Color + (1−w) × Opacity) at 12 weeks. The curve rises monotonically from left to right — meaning GW Color Score alone is the strongest MPC predictor, and adding opacity weight only weakens the correlation. This suggests color and MPC measure the same underlying deposit phenomenon more directly than opacity does.</div>
+    <canvas id="cWeight" height="300"></canvas>
+  </div>
+  <div class="finding w">
+    <div class="ft">Finding: GW Color is the dominant MPC predictor</div>
+    <div class="fp">At 100% color weight, r = 0.783. At 50/50 split, r = 0.746. At 100% opacity, r = 0.633. The difference across the full range is Δr = 0.15, confirming that while opacity is correlated with deposits, it adds noise relative to MPC when used in the combined score. For MPC prediction purposes, reporting GW Color Score alone is sufficient.</div>
+  </div>
+</section>
+
+<!-- ── CONFOUNDING CHECK ─────────────────── -->
+<section>
+  <div class="sec-label">03B — Confounding Check</div>
+  <h2>Is Opacity’s Link to MPC Real — or Just Color in Disguise?</h2>
+
+  <div class="stat-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat-box"><div class="stat-label">Opacity–MPC · raw</div><div class="stat-val" style="color:var(--teal)">r = 0.633</div><div class="stat-detail">moderate on its own</div></div>
+    <div class="stat-box"><div class="stat-label">Opacity–MPC · color held constant</div><div class="stat-val" style="color:var(--red)">r = −0.06</div><div class="stat-detail">partial · p=0.75 · n.s.</div></div>
+    <div class="stat-box"><div class="stat-label">Opacity’s unique R²</div><div class="stat-val">0.1%</div><div class="stat-detail">added variance in MPC</div></div>
+    <div class="stat-box"><div class="stat-label">Color ↔ Opacity</div><div class="stat-val" style="color:var(--purple)">r = 0.833</div><div class="stat-detail">near-duplicate signals</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Correlation collapses when color is controlled <span class="badge b-red">0.63 → −0.06</span></div>
+      <div class="card-sub">The raw opacity–MPC correlation (r=0.63) all but disappears once GW Color is held constant (partial r=−0.06, not significant). The apparent link runs through color.</div>
+      <div style="height:230px"><canvas id="cRawPartial"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Where MPC’s explained variance comes from <span class="badge b-blue">n=38</span></div>
+      <div class="card-sub">Color contributes 21% uniquely; 40% is shared with opacity; opacity adds only 0.1% of its own. Opacity carries almost no MPC information that color doesn’t already provide.</div>
+      <div style="height:230px"><canvas id="cConfound"></canvas></div>
+    </div>
+  </div>
+
+  <div class="finding g">
+    <div class="ft">Conclusion: opacity’s MPC correlation is almost entirely a color confound</div>
+    <div class="fp">GW Opacity correlates with MPC at r=0.63 on its own, but opacity and color are near-duplicate measurements (r=0.83), and color is the true correlate of MPC. Holding color constant, opacity’s partial correlation with MPC falls to −0.06 (p=0.75) — statistically indistinguishable from zero, and stable under rank-based (Spearman −0.15) and bootstrap (95% CI −0.41 to 0.30) checks. This is the rigorous confirmation of Section 03: for predicting MPC ΔE, GW Color Score alone is sufficient and GW Opacity adds no independent signal.</div>
+  </div>
+</section>
+
+<!-- ── GLASSWARE DECOMPOSITION ─────────────────── -->
+<section>
+  <div class="sec-label">03C — Glassware Decomposition</div>
+  <h2>What Each Glassware Axis Uniquely Tracks</h2>
+  <div class="stat-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat-box"><div class="stat-label">Opacity → RPVOT</div><div class="stat-val" style="color:var(--teal)">r = −0.39</div><div class="stat-detail">unique · p=0.016 · significant</div></div>
+    <div class="stat-box"><div class="stat-label">Color → RPVOT</div><div class="stat-val">r = +0.02</div><div class="stat-detail">unique · p=0.92 · n.s.</div></div>
+    <div class="stat-box"><div class="stat-label">Opacity → MPC</div><div class="stat-val">r = −0.06</div><div class="stat-detail">unique · p=0.75 · n.s.</div></div>
+    <div class="stat-box"><div class="stat-label">Color → MPC</div><div class="stat-val" style="color:var(--blue)">r = +0.60</div><div class="stat-detail">unique · p&lt;0.001 · significant</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Unique partial correlation with each chemistry endpoint <span class="badge b-blue">n=38</span></div>
+    <div class="card-sub">Each bar is the partial correlation of a glassware score with the endpoint after holding the <em>other</em> glassware score constant — its unique signal. Color owns MPC; opacity owns RPVOT; neither tracks RULER aminic. Solid bars are significant at p&lt;0.05; faded bars are not.</div>
+    <canvas id="cUnique" height="300"></canvas>
+  </div>
+  <div class="finding g">
+    <div class="ft">Opacity is the unique glassware predictor of oxidation stability (RPVOT)</div>
+    <div class="fp">Holding color constant, GW Opacity keeps a significant partial correlation with RPVOT of −0.39 (p=0.016; bootstrap 95% CI −0.65 to −0.01; every leave-one-out estimate falls between −0.27 and −0.45, so no single oil drives it). Opacity uniquely explains 11.7% of RPVOT variance beyond color, while color adds 0.0% beyond opacity — meaning color's raw −0.49 RPVOT correlation is the one that is actually confounded, running through opacity. More opaque films accompany lower remaining oxidation stability, independent of how dark the deposit is.</div>
+  </div>
+  <div class="finding">
+    <div class="ft">Color and opacity are not interchangeable — they track different degradation modes</div>
+    <div class="fp">The two glassware axes split cleanly: <b>color</b> is the sole predictor of <b>MPC / varnish potential</b> (Section 03B), while <b>opacity</b> is the sole predictor of <b>RPVOT / oxidation stability</b>. Neither correlates with RULER aminic retention. RULER phenolic has usable data on only 9 oils — too few to judge here. Practical implication: keep both glassware scores and report them separately — color for varnish, opacity for oxidation — rather than collapsing them into one number.</div>
+  </div>
+</section>
+
+<!-- ── WEEKLY TREND ─────────────────────────────────────── -->
+<section>
+  <div class="sec-label">04 — Temporal Analysis</div>
+  <h2>Correlation Strengthens Over Time</h2>
+  <div class="card">
+    <div class="card-title">MPC vs GW Color Correlation by Week</div>
+    <div class="card-sub">The MPC–GW Color relationship grows significantly stronger as the test progresses. At week 3, the correlation is weak (r=0.39, n=21). By week 12 it reaches r=0.78 (n=38). This suggests glassware deposits need time to become visually measurable and meaningful.</div>
+    <canvas id="cWeekTrend" height="240"></canvas>
+  </div>
+  <div class="grid-2">
+    <div class="finding g">
+      <div class="ft">Glassware is a lagging indicator</div>
+      <div class="fp">MPC and glassware scores decouple early in the test (r=0.40 at week 3) and converge strongly by week 12 (r=0.78). This makes sense — MPC measures soluble varnish precursors that have not yet deposited on surfaces. The 12-week timepoint is when deposits have fully manifested.</div>
+    </div>
+    <div class="finding">
+      <div class="ft">Week 12 is the diagnostic window</div>
+      <div class="fp">With n=38 at 12 weeks vs n=22 at 3 weeks, more oils also reach data completeness by the end of the test. The practical implication: early TOPP readings are directional at best; the 12-week reading is required for reliable classification.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── KEY FINDINGS ─────────────────────────────────────── -->
+<section>
+  <div class="sec-label">05 — Interpretation</div>
+  <h2>Statistical Conclusions</h2>
+  <div class="finding g">
+    <div class="ft">MPC ΔE is the best single chemistry predictor of glassware deposits (r=0.783, R²=0.61, p&lt;0.001)</div>
+    <div class="fp">MPC explains 61.2% of variance in GW Color Score at 12 weeks. This is a strong and statistically robust relationship across 38 oils. MPC ΔE should be the primary chemistry metric for correlating with TOPP glassware results.</div>
+  </div>
+  <div class="finding g">
+    <div class="ft">GW Color and Opacity are highly internally consistent (r=0.833, R²=0.694)</div>
+    <div class="fp">The two glassware metrics measure related but not identical phenomena. Outliers from the Color/Opacity regression suggest two distinct deposit types: (1) uniform staining without thick film, and (2) opaque coating that both colors and occludes. Both map well to MPC but Color does so more tightly.</div>
+  </div>
+  <div class="finding w">
+    <div class="ft">RPVOT is a statistically significant but weak predictor (r=−0.490, R²=0.240, p&lt;0.01)</div>
+    <div class="fp">RPVOT explains only 24% of variance in GW Color. While there is a real inverse relationship — better RPVOT retention tends to mean lower deposits — the effect is too weak to use RPVOT as a standalone varnish predictor. Multiple oils with RPVOT &gt;70% still produced Extremely Poor GW scores.</div>
+  </div>
+  <div class="finding r">
+    <div class="ft">RULER Aminic retention is NOT a significant predictor of glassware deposits (r=−0.153, R²=0.02, p=n.s.)</div>
+    <div class="fp">With p&gt;0.05, the aminic antioxidant retention correlation with GW Color is statistically indistinguishable from zero. This is the most important negative finding: aminic antioxidant retention alone cannot be used to predict or classify varnish deposit risk. Some oils with &gt;80% aminic retention produced GW scores of 85+.</div>
+  </div>
+  <div class="finding">
+    <div class="ft">Optimal GW score weighting for MPC prediction: 100% Color, 0% Opacity</div>
+    <div class="fp">Sweeping color weight from 0% to 100% in 1% increments shows a monotonically increasing correlation with MPC. GW Color Score alone (r=0.783, R²=0.61) outperforms any blend including opacity. This does not mean opacity is unimportant — it captures a distinct deposit mechanism — but for the specific purpose of predicting MPC ΔE, color is the right metric.</div>
+  </div>
+  <div class="finding g">
+    <div class="ft">Opacity’s correlation with MPC is a statistical confound with color (partial r = −0.06, n.s.)</div>
+    <div class="fp">Holding GW Color constant, GW Opacity’s partial correlation with MPC is −0.06 (p=0.75) — indistinguishable from zero, and opacity adds only 0.1% unique variance beyond color (ΔR² = 0.001; see Section 03B). Color statistically subsumes the opacity signal for MPC.</div>
+  </div>
+  <div class="finding g">
+    <div class="ft">Opacity — not color — is the unique glassware predictor of oxidation stability (RPVOT, partial r = −0.39, p=0.016)</div>
+    <div class="fp">After holding color constant, GW Opacity keeps a significant partial correlation with RPVOT of −0.39 (p=0.016; ΔR² = 0.117 — opacity uniquely explains 11.7% of RPVOT variance), while color’s unique contribution is essentially zero (+0.02, n.s.; ΔR² &lt; 0.001) — the reverse of the MPC result. The two glassware axes therefore track different degradation modes: color owns MPC / varnish potential, opacity owns RPVOT / oxidation stability, and neither tracks RULER aminic. Report them separately rather than collapsing into one score (see Section 03C).</div>
+  </div>
+</section>
+
+</main>
+</div><!-- /tab-analysis -->
+
+<div class="tabpanel" id="tab-ols" hidden>
+<div class="pmain">
+<section>
+  <div class="sec-label">Model — Multiple Linear Regression (OLS)</div>
+  <h2>Predict Glassware Scores — Ordinary Least Squares</h2>
+  <div class="card"><div class="card-sub">Plain multiple regression of each glassware score on all three chemistry variables, fit on the 38 complete oils. It uses the raw variables directly, so every coefficient is interpretable and you can see which predictors are statistically significant.</div></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Coefficients — GW Color <span class="badge b-blue">R²=0.70</span></div><table id="olsTblColor"></table></div>
+    <div class="card"><div class="card-title">Coefficients — GW Opacity <span class="badge b-blue">R²=0.62</span></div><table id="olsTblOpacity"></table></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Interactive predictor</div>
+    <div class="card-sub">Set the chemistry values; the model predicts both glassware scores from the fitted equation.</div>
+    <div class="pcr-in" id="olsIn"></div>
+    <div class="pcr-out" id="olsOut"></div>
+    <div class="krow" style="margin-top:14px;font-family:'IBM Plex Mono',monospace" id="olsQual"></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">Predicted vs actual — GW Color</div><div class="card-sub">Each point an oil; dashed line is a perfect prediction.</div><canvas id="cOlsColor" height="280"></canvas></div>
+    <div class="card"><div class="card-title">Predicted vs actual — GW Opacity</div><div class="card-sub">Each point an oil; dashed line is a perfect prediction.</div><canvas id="cOlsOpacity" height="280"></canvas></div>
+  </div>
+  <div class="finding"><div class="ft">Model summary</div><div class="fp">MPC ΔE is the strongest, most significant driver of both glassware scores; RPVOT is significant and protective (higher RPVOT → fewer deposits); RULER aminic is borderline — significant for opacity (p=0.04) but not for color (p=0.05), and its positive sign is physically backwards, a sign it is a weak term. Cross-validated accuracy: color R² 0.62, opacity R² 0.50.</div></div>
+</section>
+</div>
+</div>
+<footer>TOPP Statistical Analysis · 51 commercial turbine oils · 120°C / 12-week accelerated aging · Iron + copper catalyst · Fluitec International</footer>
+
+<script>
+const RAW = {"records": [{"name": "Turbine Syn 46", "mpc0": 1.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 33.6, "aminic3": 82.6, "phenol3": 86.2, "rpvot3": 71.0, "gwc3": 75.0, "gwo3": 83.0, "mpc6": 33.7, "aminic6": 70.8, "phenol6": 61.4, "rpvot6": 50.0, "gwc6": 83.0, "gwo6": 93.0, "mpc9": 41.6, "aminic9": 47.0, "phenol9": 34.1, "rpvot9": 31.0, "gwc9": 91.0, "gwo9": 97.0, "mpc12": 57.9, "aminic12": 31.0, "phenol12": 7.1, "rpvot12": 23.0, "gwc12": 98.0, "gwo12": 99.0}, {"name": "Jentram Syn 46", "mpc0": 1.8, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 35.5, "aminic3": 94.4, "phenol3": 75.3, "rpvot3": 73.0, "gwc3": 77.0, "gwo3": 89.0, "mpc6": 33.1, "aminic6": 66.6, "phenol6": 45.1, "rpvot6": 44.0, "gwc6": 86.0, "gwo6": 98.0, "mpc9": 56.6, "aminic9": 53.2, "phenol9": 28.0, "rpvot9": 27.0, "gwc9": 95.0, "gwo9": 100.0, "mpc12": 63.6, "aminic12": 33.4, "phenol12": 15.6, "rpvot12": 22.0, "gwc12": 99.0, "gwo12": 100.0}, {"name": "Shell Turbo S4 GX 32", "mpc0": 1.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 5.8, "aminic3": 96.7, "phenol3": 88.7, "rpvot3": 76.0, "gwc3": 25.0, "gwo3": 1.0, "mpc6": 6.1, "aminic6": 71.7, "phenol6": 83.3, "rpvot6": 63.0, "gwc6": 36.0, "gwo6": 6.0, "mpc9": 7.2, "aminic9": 49.6, "phenol9": 52.4, "rpvot9": 45.0, "gwc9": 34.0, "gwo9": 6.0, "mpc12": 7.8, "aminic12": 32.1, "phenol12": 12.4, "rpvot12": 76.0, "gwc12": 35.0, "gwo12": 29.0}, {"name": "Kluber Summit SH 32", "mpc0": 1.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 8.3, "aminic3": 92.9, "phenol3": 38.4, "rpvot3": 59.0, "gwc3": 41.0, "gwo3": 6.0, "mpc6": 12.4, "aminic6": 81.9, "phenol6": 24.6, "rpvot6": 54.0, "gwc6": 27.0, "gwo6": 0.0, "mpc9": 26.9, "aminic9": 62.5, "phenol9": 13.6, "rpvot9": 47.0, "gwc9": 41.0, "gwo9": 0.0, "mpc12": 24.4, "aminic12": 62.5, "phenol12": 10.6, "rpvot12": 46.0, "gwc12": 49.0, "gwo12": 64.0}, {"name": "PetroCanada Turboflo XL", "mpc0": 2.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 10.3, "aminic3": 88.9, "phenol3": 84.3, "rpvot3": 104.0, "gwc3": 33.0, "gwo3": 32.0, "mpc6": 14.8, "aminic6": 85.6, "phenol6": 83.9, "rpvot6": 105.0, "gwc6": 58.0, "gwo6": 4.0, "mpc9": 50.6, "aminic9": 77.9, "phenol9": 65.9, "rpvot9": 93.0, "gwc9": 77.0, "gwo9": 34.0, "mpc12": 51.7, "aminic12": 76.0, "phenol12": 54.1, "rpvot12": 60.0, "gwc12": 88.0, "gwo12": 61.0}, {"name": "PetroCanada Turboflo R&O", "mpc0": 1.7, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 25.8, "aminic3": 51.8, "phenol3": 45.1, "rpvot3": 34.0, "gwc3": 45.0, "gwo3": 69.0, "mpc6": 22.4, "aminic6": 52.8, "phenol6": 13.7, "rpvot6": 30.0, "gwc6": 73.0, "gwo6": 32.0, "mpc9": 36.1, "aminic9": 46.9, "phenol9": 13.2, "rpvot9": 29.0, "gwc9": 77.0, "gwo9": 37.0, "mpc12": 42.8, "aminic12": 29.0, "phenol12": 0.0, "rpvot12": 23.0, "gwc12": 82.0, "gwo12": 93.0}, {"name": "PetroCanada Turboflo LV", "mpc0": 2.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.9, "aminic3": 89.1, "phenol3": 0.0, "rpvot3": 83.0, "gwc3": 17.0, "gwo3": 1.0, "mpc6": 6.6, "aminic6": 11.5, "phenol6": 0.0, "rpvot6": 39.0, "gwc6": 29.0, "gwo6": 8.0, "mpc9": 39.7, "aminic9": 0.0, "phenol9": 0.0, "rpvot9": 9.0, "gwc9": 21.0, "gwo9": 2.0, "mpc12": 73.9, "aminic12": 0.0, "phenol12": 0.0, "rpvot12": 9.0, "gwc12": 86.0, "gwo12": 74.0}, {"name": "PetroCanada Turboflo HTS", "mpc0": 1.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 5.2, "aminic3": 80.0, "phenol3": 44.1, "rpvot3": 88.0, "gwc3": 24.0, "gwo3": 8.0, "mpc6": 10.3, "aminic6": 58.2, "phenol6": 35.3, "rpvot6": 81.0, "gwc6": 26.0, "gwo6": 5.0, "mpc9": 12.0, "aminic9": 36.1, "phenol9": 21.1, "rpvot9": 65.0, "gwc9": 34.0, "gwo9": 1.0, "mpc12": 16.6, "aminic12": 19.0, "phenol12": 0.0, "rpvot12": 54.0, "gwc12": 35.0, "gwo12": 13.0}, {"name": "Castrol Perfecto SN 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 46.0, "aminic12": 56.8, "phenol12": null, "rpvot12": 95.9, "gwc12": 53.0, "gwo12": 51.0}, {"name": "Castrol Perfecto XEP 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 77.5, "aminic12": 26.1, "phenol12": null, "rpvot12": 33.1, "gwc12": 90.0, "gwo12": 85.0}, {"name": "Cepsa HD Turbinas 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 62.0, "aminic12": 43.2, "phenol12": null, "rpvot12": 36.0, "gwc12": 77.0, "gwo12": 48.0}, {"name": "Chevron GST 32", "mpc0": 2.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 19.1, "aminic3": 96.1, "phenol3": null, "rpvot3": 91.0, "gwc3": 16.0, "gwo3": 4.0, "mpc6": 70.6, "aminic6": 70.3, "phenol6": null, "rpvot6": 83.0, "gwc6": 75.0, "gwo6": 29.0, "mpc9": 40.0, "aminic9": 51.2, "phenol9": null, "rpvot9": 98.0, "gwc9": 76.0, "gwo9": 18.0, "mpc12": 56.3, "aminic12": 51.2, "phenol12": null, "rpvot12": 90.6, "gwc12": 78.0, "gwo12": 14.0}, {"name": "Chevron GST Advantage EP", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": 9.0, "gwo3": 1.0, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": 14.0, "gwo6": 5.0, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": 23.0, "gwo9": 12.0, "mpc12": 21.1, "aminic12": 48.6, "phenol12": null, "rpvot12": 60.1, "gwc12": 37.0, "gwo12": 12.0}, {"name": "Chevron GST Premium XL", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": 16.0, "gwo3": 1.0, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": 18.0, "gwo6": 6.0, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": 18.0, "gwo9": 6.0, "mpc12": 19.1, "aminic12": 19.1, "phenol12": null, "rpvot12": 50.3, "gwc12": 24.0, "gwo12": 5.0}, {"name": "Fluitec Infinity TO 32", "mpc0": 4.8, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 2.1, "aminic3": 93.5, "phenol3": null, "rpvot3": 94.0, "gwc3": 13.0, "gwo3": 6.0, "mpc6": 5.2, "aminic6": 86.0, "phenol6": null, "rpvot6": 84.0, "gwc6": 20.0, "gwo6": 0.0, "mpc9": 7.5, "aminic9": 69.1, "phenol9": null, "rpvot9": 57.0, "gwc9": 6.0, "gwo9": 2.0, "mpc12": 8.1, "aminic12": 54.5, "phenol12": null, "rpvot12": 39.8, "gwc12": 17.0, "gwo12": 8.0}, {"name": "Fuchs Eterna 32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 35.0, "aminic12": 35.0, "phenol12": null, "rpvot12": 37.0, "gwc12": 77.0, "gwo12": 81.0}, {"name": "Idemitsu Daphne Super", "mpc0": 0.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 31.6, "aminic3": 0.529, "phenol3": null, "rpvot3": 0.75, "gwc3": 57.0, "gwo3": 17.0, "mpc6": 47.7, "aminic6": 0.468, "phenol6": null, "rpvot6": 0.56, "gwc6": 64.0, "gwo6": 78.0, "mpc9": 48.8, "aminic9": 0.268, "phenol9": null, "rpvot9": 0.51, "gwc9": 77.0, "gwo9": 82.0, "mpc12": 40.2, "aminic12": 0.213, "phenol12": null, "rpvot12": 44.0, "gwc12": 76.0, "gwo12": 23.0}, {"name": "Kluber Summit SH46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 36.0, "aminic12": 49.3, "phenol12": null, "rpvot12": 91.0, "gwc12": 26.0, "gwo12": 11.0}, {"name": "Kluber Summit SH32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 27.0, "aminic12": 63.0, "phenol12": null, "rpvot12": 46.0, "gwc12": 44.0, "gwo12": 62.0}, {"name": "Mobil DTE 732", "mpc0": 3.7, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 56.2, "aminic3": 87.0, "phenol3": null, "rpvot3": 100.0, "gwc3": 28.0, "gwo3": 77.0, "mpc6": 45.3, "aminic6": 39.0, "phenol6": null, "rpvot6": 88.0, "gwc6": 30.0, "gwo6": 83.0, "mpc9": 33.5, "aminic9": 0.15, "phenol9": null, "rpvot9": 49.0, "gwc9": 46.0, "gwo9": 49.0, "mpc12": 56.2, "aminic12": 14.8, "phenol12": null, "rpvot12": 47.9, "gwc12": 59.0, "gwo12": 80.0}, {"name": "Mobil DTE 732 Geared", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 55.2, "aminic12": 34.8, "phenol12": null, "rpvot12": 57.5, "gwc12": 81.0, "gwo12": 91.0}, {"name": "Mobil DTE 832", "mpc0": 1.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 45.8, "aminic3": 100.0, "phenol3": null, "rpvot3": 68.0, "gwc3": 39.0, "gwo3": 31.0, "mpc6": 63.0, "aminic6": 75.6, "phenol6": null, "rpvot6": 66.0, "gwc6": null, "gwo6": null, "mpc9": 19.9, "aminic9": 52.1, "phenol9": null, "rpvot9": 24.0, "gwc9": 55.0, "gwo9": 41.0, "mpc12": 45.8, "aminic12": 52.1, "phenol12": null, "rpvot12": 24.1, "gwc12": 85.0, "gwo12": 66.0}, {"name": "Mobil DTE 932 GT", "mpc0": 3.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 8.34, "aminic3": 98.3, "phenol3": null, "rpvot3": 70.0, "gwc3": null, "gwo3": null, "mpc6": 17.2, "aminic6": 60.9, "phenol6": null, "rpvot6": 78.0, "gwc6": null, "gwo6": null, "mpc9": 7.6, "aminic9": 46.5, "phenol9": null, "rpvot9": 74.0, "gwc9": 8.0, "gwo9": 0.0, "mpc12": 17.2, "aminic12": 31.3, "phenol12": null, "rpvot12": 70.2, "gwc12": 14.0, "gwo12": 1.0}, {"name": "Mobil SHC 824", "mpc0": 3.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 15.8, "aminic3": 97.8, "phenol3": null, "rpvot3": 86.0, "gwc3": 11.0, "gwo3": 13.0, "mpc6": 10.3, "aminic6": 92.8, "phenol6": null, "rpvot6": 86.0, "gwc6": 11.0, "gwo6": 33.0, "mpc9": 13.1, "aminic9": 72.6, "phenol9": null, "rpvot9": 0.0, "gwc9": 22.0, "gwo9": 9.0, "mpc12": 15.8, "aminic12": 72.6, "phenol12": null, "rpvot12": 79.8, "gwc12": 16.0, "gwo12": 11.0}, {"name": "Mobil SHC 832 Ultra", "mpc0": 0.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.2, "aminic3": 91.3, "phenol3": null, "rpvot3": 94.0, "gwc3": 14.0, "gwo3": 11.0, "mpc6": 10.4, "aminic6": 77.6, "phenol6": null, "rpvot6": 85.0, "gwc6": 36.0, "gwo6": 26.0, "mpc9": 14.6, "aminic9": 69.3, "phenol9": null, "rpvot9": 85.0, "gwc9": 47.0, "gwo9": 66.0, "mpc12": 31.2, "aminic12": 67.5, "phenol12": null, "rpvot12": 68.4, "gwc12": 60.0, "gwo12": 45.0}, {"name": "Petromin Turbo Compressor 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 59.8, "aminic12": 34.8, "phenol12": null, "rpvot12": 33.0, "gwc12": 93.0, "gwo12": 94.0}, {"name": "Petromin Turbo Compressor AX46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 43.2, "aminic12": 37.8, "phenol12": null, "rpvot12": 60.0, "gwc12": 47.0, "gwo12": 3.0}, {"name": "Petronas Jenteram Syn 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 63.6, "aminic12": 33.0, "phenol12": null, "rpvot12": 22.0, "gwc12": 99.0, "gwo12": 100.0}, {"name": "Repsol Turbo Aires Plus 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 39.6, "aminic12": 39.6, "phenol12": null, "rpvot12": 47.0, "gwc12": 48.0, "gwo12": 32.0}, {"name": "Shell NG PAG 32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 70.0, "aminic12": 0.0, "phenol12": null, "rpvot12": 4.7, "gwc12": 100.0, "gwo12": 97.0}, {"name": "Shell Turbo S4 X32", "mpc0": 1.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 6.5, "aminic3": 65.3, "phenol3": null, "rpvot3": 71.0, "gwc3": 12.0, "gwo3": 2.0, "mpc6": 14.5, "aminic6": 58.2, "phenol6": null, "rpvot6": 70.0, "gwc6": 19.0, "gwo6": 37.0, "mpc9": 20.7, "aminic9": 24.6, "phenol9": null, "rpvot9": 70.0, "gwc9": 22.0, "gwo9": 21.0, "mpc12": 24.5, "aminic12": 24.6, "phenol12": null, "rpvot12": 64.8, "gwc12": 17.0, "gwo12": 5.0}, {"name": "Shell Turbo T32", "mpc0": 0.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.9, "aminic3": 103.0, "phenol3": null, "rpvot3": 99.0, "gwc3": 7.0, "gwo3": 0.0, "mpc6": 15.4, "aminic6": 64.9, "phenol6": null, "rpvot6": 46.0, "gwc6": 13.0, "gwo6": 3.0, "mpc9": 13.6, "aminic9": 21.3, "phenol9": null, "rpvot9": 48.0, "gwc9": 16.0, "gwo9": 4.0, "mpc12": 15.4, "aminic12": 21.3, "phenol12": null, "rpvot12": 45.4, "gwc12": 17.0, "gwo12": 20.0}, {"name": "Swepco 702-32", "mpc0": 5.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 60.0, "aminic3": null, "phenol3": null, "rpvot3": 96.0, "gwc3": 23.0, "gwo3": 29.0, "mpc6": 62.2, "aminic6": null, "phenol6": null, "rpvot6": 80.0, "gwc6": 30.0, "gwo6": 48.0, "mpc9": 61.6, "aminic9": null, "phenol9": null, "rpvot9": 86.0, "gwc9": 39.0, "gwo9": 49.0, "mpc12": 62.2, "aminic12": 57.0, "phenol12": null, "rpvot12": 56.8, "gwc12": 46.0, "gwo12": 55.0}, {"name": "Total Peslia GT 32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 10.6, "aminic12": 80.6, "phenol12": null, "rpvot12": 88.3, "gwc12": 72.0, "gwo12": 54.0}, {"name": "Total Preslia EVO", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 8.9, "aminic12": 84.7, "phenol12": null, "rpvot12": 34.9, "gwc12": 25.0, "gwo12": 2.0}, {"name": "V30-44-05", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 73.8, "aminic12": 68.0, "phenol12": null, "rpvot12": 38.0, "gwc12": null, "gwo12": null}, {"name": "V30-44-08", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 71.1, "aminic12": 49.0, "phenol12": null, "rpvot12": 32.0, "gwc12": null, "gwo12": null}, {"name": "V30-44-09", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 67.3, "aminic12": 35.4, "phenol12": null, "rpvot12": 15.0, "gwc12": null, "gwo12": null}, {"name": "Shell Turbo S4", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 28.0, "aminic12": 45.0, "phenol12": null, "rpvot12": 87.0, "gwc12": null, "gwo12": null}, {"name": "Petromin TCO", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 38.8, "aminic12": 44.0, "phenol12": null, "rpvot12": 17.0, "gwc12": null, "gwo12": null}, {"name": "V30-44-05 DECON", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 27.7, "aminic12": 69.0, "phenol12": null, "rpvot12": 37.0, "gwc12": null, "gwo12": null}, {"name": "V30-44-08 DECON", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 16.8, "aminic12": 43.7, "phenol12": null, "rpvot12": 33.0, "gwc12": null, "gwo12": null}, {"name": "Castrol 043A", "mpc0": 2.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 12.7, "aminic3": 50.2, "phenol3": 0.0, "rpvot3": 64.0, "gwc3": null, "gwo3": null, "mpc6": 25.6, "aminic6": 48.3, "phenol6": 0.0, "rpvot6": 55.0, "gwc6": null, "gwo6": null, "mpc9": 32.6, "aminic9": 22.0, "phenol9": 0.0, "rpvot9": 47.0, "gwc9": null, "gwo9": null, "mpc12": 46.2, "aminic12": 7.9, "phenol12": 0.0, "rpvot12": 40.0, "gwc12": null, "gwo12": null}, {"name": "Castrol 028A", "mpc0": 2.5, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 18.7, "aminic3": 81.0, "phenol3": 0.0, "rpvot3": 75.0, "gwc3": null, "gwo3": null, "mpc6": 29.9, "aminic6": 52.0, "phenol6": 0.0, "rpvot6": 60.0, "gwc6": null, "gwo6": null, "mpc9": 46.0, "aminic9": 30.0, "phenol9": 0.0, "rpvot9": 53.0, "gwc9": null, "gwo9": null, "mpc12": 50.4, "aminic12": 15.0, "phenol12": 0.0, "rpvot12": 46.0, "gwc12": null, "gwo12": null}, {"name": "Castrol 038A", "mpc0": 0.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 11.1, "aminic3": 83.1, "phenol3": 0.0, "rpvot3": 52.0, "gwc3": null, "gwo3": null, "mpc6": 22.7, "aminic6": 73.9, "phenol6": 0.0, "rpvot6": 48.0, "gwc6": null, "gwo6": null, "mpc9": 39.6, "aminic9": 42.0, "phenol9": 0.0, "rpvot9": 37.0, "gwc9": null, "gwo9": null, "mpc12": 44.7, "aminic12": 38.5, "phenol12": 0.0, "rpvot12": 33.0, "gwc12": null, "gwo12": null}, {"name": "Castrol 037A", "mpc0": 1.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 50.0, "aminic3": 81.6, "phenol3": 0.0, "rpvot3": 44.0, "gwc3": null, "gwo3": null, "mpc6": 63.9, "aminic6": 48.8, "phenol6": 0.0, "rpvot6": 39.0, "gwc6": null, "gwo6": null, "mpc9": 63.8, "aminic9": 31.4, "phenol9": 0.0, "rpvot9": 28.0, "gwc9": null, "gwo9": null, "mpc12": 64.3, "aminic12": 27.9, "phenol12": 0.0, "rpvot12": 19.0, "gwc12": null, "gwo12": null}, {"name": "Castrol 042A", "mpc0": 3.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 10.3, "aminic3": 77.1, "phenol3": 0.0, "rpvot3": 89.0, "gwc3": null, "gwo3": null, "mpc6": 15.3, "aminic6": 52.8, "phenol6": 0.0, "rpvot6": 80.0, "gwc6": null, "gwo6": null, "mpc9": 21.7, "aminic9": 24.5, "phenol9": 0.0, "rpvot9": 61.0, "gwc9": null, "gwo9": null, "mpc12": 17.6, "aminic12": 17.1, "phenol12": 0.0, "rpvot12": 44.0, "gwc12": null, "gwo12": null}, {"name": "Castrol 044A", "mpc0": 0.06, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 45.5, "aminic3": 72.1, "phenol3": 0.0, "rpvot3": 73.0, "gwc3": null, "gwo3": null, "mpc6": 67.1, "aminic6": 70.1, "phenol6": 0.0, "rpvot6": 58.0, "gwc6": null, "gwo6": null, "mpc9": 64.5, "aminic9": 50.8, "phenol9": 0.0, "rpvot9": 58.0, "gwc9": null, "gwo9": null, "mpc12": 65.6, "aminic12": 51.6, "phenol12": 0.0, "rpvot12": 51.0, "gwc12": null, "gwo12": null}, {"name": "Mobil DTE 746", "mpc0": 5.5, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 28.5, "aminic3": 77.1, "phenol3": null, "rpvot3": 85.0, "gwc3": 16.0, "gwo3": 30.0, "mpc6": 56.9, "aminic6": 47.1, "phenol6": null, "rpvot6": 30.0, "gwc6": 50.0, "gwo6": 61.0, "mpc9": 66.2, "aminic9": 49.8, "phenol9": null, "rpvot9": 26.0, "gwc9": 54.0, "gwo9": 33.0, "mpc12": 36.4, "aminic12": 40.4, "phenol12": null, "rpvot12": 25.0, "gwc12": 80.0, "gwo12": 64.0}, {"name": "TurboNycoil 601", "mpc0": 2.3, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 7.6, "aminic3": 716.0, "phenol3": null, "rpvot3": 73.0, "gwc3": 19.0, "gwo3": 3.0, "mpc6": 7.0, "aminic6": 32.3, "phenol6": null, "rpvot6": 77.0, "gwc6": 12.0, "gwo6": 1.0, "mpc9": 10.3, "aminic9": 13.8, "phenol9": null, "rpvot9": 74.0, "gwc9": 11.0, "gwo9": 0.0, "mpc12": 11.8, "aminic12": 11.2, "phenol12": null, "rpvot12": 61.0, "gwc12": 11.0, "gwo12": 1.0}, {"name": "Mobil Jet Oil CI", "mpc0": 4.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 44.0, "aminic3": 82.9, "phenol3": 67.4, "rpvot3": 128.0, "gwc3": 27.0, "gwo3": 2.0, "mpc6": 60.7, "aminic6": 89.8, "phenol6": 88.8, "rpvot6": 103.0, "gwc6": 40.0, "gwo6": 2.0, "mpc9": 71.2, "aminic9": 59.5, "phenol9": 68.3, "rpvot9": 86.0, "gwc9": 55.0, "gwo9": 4.0, "mpc12": 73.1, "aminic12": 11.8, "phenol12": 15.4, "rpvot12": 94.0, "gwc12": 65.0, "gwo12": 11.0}], "w12": [{"name": "Turbine Syn 46", "mpc0": 1.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 33.6, "aminic3": 82.6, "phenol3": 86.2, "rpvot3": 71.0, "gwc3": 75.0, "gwo3": 83.0, "mpc6": 33.7, "aminic6": 70.8, "phenol6": 61.4, "rpvot6": 50.0, "gwc6": 83.0, "gwo6": 93.0, "mpc9": 41.6, "aminic9": 47.0, "phenol9": 34.1, "rpvot9": 31.0, "gwc9": 91.0, "gwo9": 97.0, "mpc12": 57.9, "aminic12": 31.0, "phenol12": 7.1, "rpvot12": 23.0, "gwc12": 98.0, "gwo12": 99.0}, {"name": "Jentram Syn 46", "mpc0": 1.8, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 35.5, "aminic3": 94.4, "phenol3": 75.3, "rpvot3": 73.0, "gwc3": 77.0, "gwo3": 89.0, "mpc6": 33.1, "aminic6": 66.6, "phenol6": 45.1, "rpvot6": 44.0, "gwc6": 86.0, "gwo6": 98.0, "mpc9": 56.6, "aminic9": 53.2, "phenol9": 28.0, "rpvot9": 27.0, "gwc9": 95.0, "gwo9": 100.0, "mpc12": 63.6, "aminic12": 33.4, "phenol12": 15.6, "rpvot12": 22.0, "gwc12": 99.0, "gwo12": 100.0}, {"name": "Shell Turbo S4 GX 32", "mpc0": 1.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 5.8, "aminic3": 96.7, "phenol3": 88.7, "rpvot3": 76.0, "gwc3": 25.0, "gwo3": 1.0, "mpc6": 6.1, "aminic6": 71.7, "phenol6": 83.3, "rpvot6": 63.0, "gwc6": 36.0, "gwo6": 6.0, "mpc9": 7.2, "aminic9": 49.6, "phenol9": 52.4, "rpvot9": 45.0, "gwc9": 34.0, "gwo9": 6.0, "mpc12": 7.8, "aminic12": 32.1, "phenol12": 12.4, "rpvot12": 76.0, "gwc12": 35.0, "gwo12": 29.0}, {"name": "Kluber Summit SH 32", "mpc0": 1.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 8.3, "aminic3": 92.9, "phenol3": 38.4, "rpvot3": 59.0, "gwc3": 41.0, "gwo3": 6.0, "mpc6": 12.4, "aminic6": 81.9, "phenol6": 24.6, "rpvot6": 54.0, "gwc6": 27.0, "gwo6": 0.0, "mpc9": 26.9, "aminic9": 62.5, "phenol9": 13.6, "rpvot9": 47.0, "gwc9": 41.0, "gwo9": 0.0, "mpc12": 24.4, "aminic12": 62.5, "phenol12": 10.6, "rpvot12": 46.0, "gwc12": 49.0, "gwo12": 64.0}, {"name": "PetroCanada Turboflo XL", "mpc0": 2.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 10.3, "aminic3": 88.9, "phenol3": 84.3, "rpvot3": 104.0, "gwc3": 33.0, "gwo3": 32.0, "mpc6": 14.8, "aminic6": 85.6, "phenol6": 83.9, "rpvot6": 105.0, "gwc6": 58.0, "gwo6": 4.0, "mpc9": 50.6, "aminic9": 77.9, "phenol9": 65.9, "rpvot9": 93.0, "gwc9": 77.0, "gwo9": 34.0, "mpc12": 51.7, "aminic12": 76.0, "phenol12": 54.1, "rpvot12": 60.0, "gwc12": 88.0, "gwo12": 61.0}, {"name": "PetroCanada Turboflo R&O", "mpc0": 1.7, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 25.8, "aminic3": 51.8, "phenol3": 45.1, "rpvot3": 34.0, "gwc3": 45.0, "gwo3": 69.0, "mpc6": 22.4, "aminic6": 52.8, "phenol6": 13.7, "rpvot6": 30.0, "gwc6": 73.0, "gwo6": 32.0, "mpc9": 36.1, "aminic9": 46.9, "phenol9": 13.2, "rpvot9": 29.0, "gwc9": 77.0, "gwo9": 37.0, "mpc12": 42.8, "aminic12": 29.0, "phenol12": 0.0, "rpvot12": 23.0, "gwc12": 82.0, "gwo12": 93.0}, {"name": "PetroCanada Turboflo LV", "mpc0": 2.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.9, "aminic3": 89.1, "phenol3": 0.0, "rpvot3": 83.0, "gwc3": 17.0, "gwo3": 1.0, "mpc6": 6.6, "aminic6": 11.5, "phenol6": 0.0, "rpvot6": 39.0, "gwc6": 29.0, "gwo6": 8.0, "mpc9": 39.7, "aminic9": 0.0, "phenol9": 0.0, "rpvot9": 9.0, "gwc9": 21.0, "gwo9": 2.0, "mpc12": 73.9, "aminic12": 0.0, "phenol12": 0.0, "rpvot12": 9.0, "gwc12": 86.0, "gwo12": 74.0}, {"name": "PetroCanada Turboflo HTS", "mpc0": 1.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 5.2, "aminic3": 80.0, "phenol3": 44.1, "rpvot3": 88.0, "gwc3": 24.0, "gwo3": 8.0, "mpc6": 10.3, "aminic6": 58.2, "phenol6": 35.3, "rpvot6": 81.0, "gwc6": 26.0, "gwo6": 5.0, "mpc9": 12.0, "aminic9": 36.1, "phenol9": 21.1, "rpvot9": 65.0, "gwc9": 34.0, "gwo9": 1.0, "mpc12": 16.6, "aminic12": 19.0, "phenol12": 0.0, "rpvot12": 54.0, "gwc12": 35.0, "gwo12": 13.0}, {"name": "Castrol Perfecto SN 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 46.0, "aminic12": 56.8, "phenol12": null, "rpvot12": 95.9, "gwc12": 53.0, "gwo12": 51.0}, {"name": "Castrol Perfecto XEP 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 77.5, "aminic12": 26.1, "phenol12": null, "rpvot12": 33.1, "gwc12": 90.0, "gwo12": 85.0}, {"name": "Cepsa HD Turbinas 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 62.0, "aminic12": 43.2, "phenol12": null, "rpvot12": 36.0, "gwc12": 77.0, "gwo12": 48.0}, {"name": "Chevron GST 32", "mpc0": 2.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 19.1, "aminic3": 96.1, "phenol3": null, "rpvot3": 91.0, "gwc3": 16.0, "gwo3": 4.0, "mpc6": 70.6, "aminic6": 70.3, "phenol6": null, "rpvot6": 83.0, "gwc6": 75.0, "gwo6": 29.0, "mpc9": 40.0, "aminic9": 51.2, "phenol9": null, "rpvot9": 98.0, "gwc9": 76.0, "gwo9": 18.0, "mpc12": 56.3, "aminic12": 51.2, "phenol12": null, "rpvot12": 90.6, "gwc12": 78.0, "gwo12": 14.0}, {"name": "Chevron GST Advantage EP", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": 9.0, "gwo3": 1.0, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": 14.0, "gwo6": 5.0, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": 23.0, "gwo9": 12.0, "mpc12": 21.1, "aminic12": 48.6, "phenol12": null, "rpvot12": 60.1, "gwc12": 37.0, "gwo12": 12.0}, {"name": "Chevron GST Premium XL", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": 16.0, "gwo3": 1.0, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": 18.0, "gwo6": 6.0, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": 18.0, "gwo9": 6.0, "mpc12": 19.1, "aminic12": 19.1, "phenol12": null, "rpvot12": 50.3, "gwc12": 24.0, "gwo12": 5.0}, {"name": "Fluitec Infinity TO 32", "mpc0": 4.8, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 2.1, "aminic3": 93.5, "phenol3": null, "rpvot3": 94.0, "gwc3": 13.0, "gwo3": 6.0, "mpc6": 5.2, "aminic6": 86.0, "phenol6": null, "rpvot6": 84.0, "gwc6": 20.0, "gwo6": 0.0, "mpc9": 7.5, "aminic9": 69.1, "phenol9": null, "rpvot9": 57.0, "gwc9": 6.0, "gwo9": 2.0, "mpc12": 8.1, "aminic12": 54.5, "phenol12": null, "rpvot12": 39.8, "gwc12": 17.0, "gwo12": 8.0}, {"name": "Fuchs Eterna 32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 35.0, "aminic12": 35.0, "phenol12": null, "rpvot12": 37.0, "gwc12": 77.0, "gwo12": 81.0}, {"name": "Idemitsu Daphne Super", "mpc0": 0.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 31.6, "aminic3": 0.529, "phenol3": null, "rpvot3": 0.75, "gwc3": 57.0, "gwo3": 17.0, "mpc6": 47.7, "aminic6": 0.468, "phenol6": null, "rpvot6": 0.56, "gwc6": 64.0, "gwo6": 78.0, "mpc9": 48.8, "aminic9": 0.268, "phenol9": null, "rpvot9": 0.51, "gwc9": 77.0, "gwo9": 82.0, "mpc12": 40.2, "aminic12": 0.213, "phenol12": null, "rpvot12": 44.0, "gwc12": 76.0, "gwo12": 23.0}, {"name": "Kluber Summit SH46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 36.0, "aminic12": 49.3, "phenol12": null, "rpvot12": 91.0, "gwc12": 26.0, "gwo12": 11.0}, {"name": "Kluber Summit SH32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 27.0, "aminic12": 63.0, "phenol12": null, "rpvot12": 46.0, "gwc12": 44.0, "gwo12": 62.0}, {"name": "Mobil DTE 732", "mpc0": 3.7, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 56.2, "aminic3": 87.0, "phenol3": null, "rpvot3": 100.0, "gwc3": 28.0, "gwo3": 77.0, "mpc6": 45.3, "aminic6": 39.0, "phenol6": null, "rpvot6": 88.0, "gwc6": 30.0, "gwo6": 83.0, "mpc9": 33.5, "aminic9": 0.15, "phenol9": null, "rpvot9": 49.0, "gwc9": 46.0, "gwo9": 49.0, "mpc12": 56.2, "aminic12": 14.8, "phenol12": null, "rpvot12": 47.9, "gwc12": 59.0, "gwo12": 80.0}, {"name": "Mobil DTE 732 Geared", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 55.2, "aminic12": 34.8, "phenol12": null, "rpvot12": 57.5, "gwc12": 81.0, "gwo12": 91.0}, {"name": "Mobil DTE 832", "mpc0": 1.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 45.8, "aminic3": 100.0, "phenol3": null, "rpvot3": 68.0, "gwc3": 39.0, "gwo3": 31.0, "mpc6": 63.0, "aminic6": 75.6, "phenol6": null, "rpvot6": 66.0, "gwc6": null, "gwo6": null, "mpc9": 19.9, "aminic9": 52.1, "phenol9": null, "rpvot9": 24.0, "gwc9": 55.0, "gwo9": 41.0, "mpc12": 45.8, "aminic12": 52.1, "phenol12": null, "rpvot12": 24.1, "gwc12": 85.0, "gwo12": 66.0}, {"name": "Mobil DTE 932 GT", "mpc0": 3.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 8.34, "aminic3": 98.3, "phenol3": null, "rpvot3": 70.0, "gwc3": null, "gwo3": null, "mpc6": 17.2, "aminic6": 60.9, "phenol6": null, "rpvot6": 78.0, "gwc6": null, "gwo6": null, "mpc9": 7.6, "aminic9": 46.5, "phenol9": null, "rpvot9": 74.0, "gwc9": 8.0, "gwo9": 0.0, "mpc12": 17.2, "aminic12": 31.3, "phenol12": null, "rpvot12": 70.2, "gwc12": 14.0, "gwo12": 1.0}, {"name": "Mobil SHC 824", "mpc0": 3.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 15.8, "aminic3": 97.8, "phenol3": null, "rpvot3": 86.0, "gwc3": 11.0, "gwo3": 13.0, "mpc6": 10.3, "aminic6": 92.8, "phenol6": null, "rpvot6": 86.0, "gwc6": 11.0, "gwo6": 33.0, "mpc9": 13.1, "aminic9": 72.6, "phenol9": null, "rpvot9": 0.0, "gwc9": 22.0, "gwo9": 9.0, "mpc12": 15.8, "aminic12": 72.6, "phenol12": null, "rpvot12": 79.8, "gwc12": 16.0, "gwo12": 11.0}, {"name": "Mobil SHC 832 Ultra", "mpc0": 0.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.2, "aminic3": 91.3, "phenol3": null, "rpvot3": 94.0, "gwc3": 14.0, "gwo3": 11.0, "mpc6": 10.4, "aminic6": 77.6, "phenol6": null, "rpvot6": 85.0, "gwc6": 36.0, "gwo6": 26.0, "mpc9": 14.6, "aminic9": 69.3, "phenol9": null, "rpvot9": 85.0, "gwc9": 47.0, "gwo9": 66.0, "mpc12": 31.2, "aminic12": 67.5, "phenol12": null, "rpvot12": 68.4, "gwc12": 60.0, "gwo12": 45.0}, {"name": "Petromin Turbo Compressor 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 59.8, "aminic12": 34.8, "phenol12": null, "rpvot12": 33.0, "gwc12": 93.0, "gwo12": 94.0}, {"name": "Petromin Turbo Compressor AX46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 43.2, "aminic12": 37.8, "phenol12": null, "rpvot12": 60.0, "gwc12": 47.0, "gwo12": 3.0}, {"name": "Petronas Jenteram Syn 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 63.6, "aminic12": 33.0, "phenol12": null, "rpvot12": 22.0, "gwc12": 99.0, "gwo12": 100.0}, {"name": "Repsol Turbo Aires Plus 46", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 39.6, "aminic12": 39.6, "phenol12": null, "rpvot12": 47.0, "gwc12": 48.0, "gwo12": 32.0}, {"name": "Shell NG PAG 32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 70.0, "aminic12": 0.0, "phenol12": null, "rpvot12": 4.7, "gwc12": 100.0, "gwo12": 97.0}, {"name": "Shell Turbo S4 X32", "mpc0": 1.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 6.5, "aminic3": 65.3, "phenol3": null, "rpvot3": 71.0, "gwc3": 12.0, "gwo3": 2.0, "mpc6": 14.5, "aminic6": 58.2, "phenol6": null, "rpvot6": 70.0, "gwc6": 19.0, "gwo6": 37.0, "mpc9": 20.7, "aminic9": 24.6, "phenol9": null, "rpvot9": 70.0, "gwc9": 22.0, "gwo9": 21.0, "mpc12": 24.5, "aminic12": 24.6, "phenol12": null, "rpvot12": 64.8, "gwc12": 17.0, "gwo12": 5.0}, {"name": "Shell Turbo T32", "mpc0": 0.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.9, "aminic3": 103.0, "phenol3": null, "rpvot3": 99.0, "gwc3": 7.0, "gwo3": 0.0, "mpc6": 15.4, "aminic6": 64.9, "phenol6": null, "rpvot6": 46.0, "gwc6": 13.0, "gwo6": 3.0, "mpc9": 13.6, "aminic9": 21.3, "phenol9": null, "rpvot9": 48.0, "gwc9": 16.0, "gwo9": 4.0, "mpc12": 15.4, "aminic12": 21.3, "phenol12": null, "rpvot12": 45.4, "gwc12": 17.0, "gwo12": 20.0}, {"name": "Swepco 702-32", "mpc0": 5.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 60.0, "aminic3": null, "phenol3": null, "rpvot3": 96.0, "gwc3": 23.0, "gwo3": 29.0, "mpc6": 62.2, "aminic6": null, "phenol6": null, "rpvot6": 80.0, "gwc6": 30.0, "gwo6": 48.0, "mpc9": 61.6, "aminic9": null, "phenol9": null, "rpvot9": 86.0, "gwc9": 39.0, "gwo9": 49.0, "mpc12": 62.2, "aminic12": 57.0, "phenol12": null, "rpvot12": 56.8, "gwc12": 46.0, "gwo12": 55.0}, {"name": "Total Peslia GT 32", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 10.6, "aminic12": 80.6, "phenol12": null, "rpvot12": 88.3, "gwc12": 72.0, "gwo12": 54.0}, {"name": "Total Preslia EVO", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": null, "gwo3": null, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": null, "gwo6": null, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": null, "gwo9": null, "mpc12": 8.9, "aminic12": 84.7, "phenol12": null, "rpvot12": 34.9, "gwc12": 25.0, "gwo12": 2.0}, {"name": "Mobil DTE 746", "mpc0": 5.5, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 28.5, "aminic3": 77.1, "phenol3": null, "rpvot3": 85.0, "gwc3": 16.0, "gwo3": 30.0, "mpc6": 56.9, "aminic6": 47.1, "phenol6": null, "rpvot6": 30.0, "gwc6": 50.0, "gwo6": 61.0, "mpc9": 66.2, "aminic9": 49.8, "phenol9": null, "rpvot9": 26.0, "gwc9": 54.0, "gwo9": 33.0, "mpc12": 36.4, "aminic12": 40.4, "phenol12": null, "rpvot12": 25.0, "gwc12": 80.0, "gwo12": 64.0}, {"name": "TurboNycoil 601", "mpc0": 2.3, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 7.6, "aminic3": 716.0, "phenol3": null, "rpvot3": 73.0, "gwc3": 19.0, "gwo3": 3.0, "mpc6": 7.0, "aminic6": 32.3, "phenol6": null, "rpvot6": 77.0, "gwc6": 12.0, "gwo6": 1.0, "mpc9": 10.3, "aminic9": 13.8, "phenol9": null, "rpvot9": 74.0, "gwc9": 11.0, "gwo9": 0.0, "mpc12": 11.8, "aminic12": 11.2, "phenol12": null, "rpvot12": 61.0, "gwc12": 11.0, "gwo12": 1.0}, {"name": "Mobil Jet Oil CI", "mpc0": 4.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 44.0, "aminic3": 82.9, "phenol3": 67.4, "rpvot3": 128.0, "gwc3": 27.0, "gwo3": 2.0, "mpc6": 60.7, "aminic6": 89.8, "phenol6": 88.8, "rpvot6": 103.0, "gwc6": 40.0, "gwo6": 2.0, "mpc9": 71.2, "aminic9": 59.5, "phenol9": 68.3, "rpvot9": 86.0, "gwc9": 55.0, "gwo9": 4.0, "mpc12": 73.1, "aminic12": 11.8, "phenol12": 15.4, "rpvot12": 94.0, "gwc12": 65.0, "gwo12": 11.0}], "corrs": {"mpc_gwc": {"r": 0.7825, "t": 7.541, "n": 38, "r2": 0.6123, "m": 1.0624, "b": 15.9066}, "mpc_gwo": {"r": 0.6329, "t": 4.904, "n": 38, "r2": 0.4006, "m": 1.0392, "b": 5.2218}, "gwc_gwo": {"r": 0.833, "t": 9.032, "n": 38, "r2": 0.6939, "m": 1.0075, "b": -12.0393}, "aminic_gwc": {"r": -0.1526, "t": -0.926, "n": 38, "r2": 0.0233, "m": -0.1994, "b": 65.8165}, "aminic_mpc": {"r": -0.3387, "t": -2.16, "n": 38, "r2": 0.1147, "m": -0.3259, "b": 52.365}, "rpvot_gwc": {"r": -0.4896, "t": -3.369, "n": 38, "r2": 0.2397, "m": -0.5908, "b": 87.9304}, "rpvot_mpc": {"r": -0.3376, "t": -2.152, "n": 38, "r2": 0.114, "m": -0.3001, "b": 54.8484}, "rpvot_aminic": {"r": 0.3388, "t": 2.16, "n": 38, "r2": 0.1148, "m": 0.3129, "b": 23.1209}}, "week_corrs": {"3": {"r": 0.3958, "n": 22}, "6": {"r": 0.4799, "n": 21}, "9": {"r": 0.6368, "n": 23}, "12": {"r": 0.7825, "n": 38}}, "weight_results": [[0, 0.6329], [1, 0.635], [2, 0.6371], [3, 0.6392], [4, 0.6413], [5, 0.6434], [6, 0.6455], [7, 0.6476], [8, 0.6497], [9, 0.6518], [10, 0.6539], [11, 0.656], [12, 0.6581], [13, 0.6602], [14, 0.6623], [15, 0.6644], [16, 0.6664], [17, 0.6685], [18, 0.6706], [19, 0.6726], [20, 0.6747], [21, 0.6767], [22, 0.6788], [23, 0.6808], [24, 0.6828], [25, 0.6849], [26, 0.6869], [27, 0.6889], [28, 0.6909], [29, 0.6928], [30, 0.6948], [31, 0.6968], [32, 0.6987], [33, 0.7007], [34, 0.7026], [35, 0.7045], [36, 0.7064], [37, 0.7083], [38, 0.7102], [39, 0.7121], [40, 0.7139], [41, 0.7157], [42, 0.7176], [43, 0.7194], [44, 0.7212], [45, 0.7229], [46, 0.7247], [47, 0.7264], [48, 0.7281], [49, 0.7298], [50, 0.7315], [51, 0.7332], [52, 0.7348], [53, 0.7365], [54, 0.7381], [55, 0.7396], [56, 0.7412], [57, 0.7427], [58, 0.7443], [59, 0.7458], [60, 0.7472], [61, 0.7487], [62, 0.7501], [63, 0.7515], [64, 0.7529], [65, 0.7542], [66, 0.7555], [67, 0.7568], [68, 0.7581], [69, 0.7593], [70, 0.7606], [71, 0.7617], [72, 0.7629], [73, 0.764], [74, 0.7651], [75, 0.7662], [76, 0.7672], [77, 0.7683], [78, 0.7692], [79, 0.7702], [80, 0.7711], [81, 0.772], [82, 0.7728], [83, 0.7737], [84, 0.7745], [85, 0.7752], [86, 0.7759], [87, 0.7766], [88, 0.7773], [89, 0.7779], [90, 0.7785], [91, 0.7791], [92, 0.7796], [93, 0.7801], [94, 0.7805], [95, 0.781], [96, 0.7813], [97, 0.7817], [98, 0.782], [99, 0.7823], [100, 0.7825]], "prog_oils": [{"name": "Turbine Syn 46", "mpc0": 1.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 33.6, "aminic3": 82.6, "phenol3": 86.2, "rpvot3": 71.0, "gwc3": 75.0, "gwo3": 83.0, "mpc6": 33.7, "aminic6": 70.8, "phenol6": 61.4, "rpvot6": 50.0, "gwc6": 83.0, "gwo6": 93.0, "mpc9": 41.6, "aminic9": 47.0, "phenol9": 34.1, "rpvot9": 31.0, "gwc9": 91.0, "gwo9": 97.0, "mpc12": 57.9, "aminic12": 31.0, "phenol12": 7.1, "rpvot12": 23.0, "gwc12": 98.0, "gwo12": 99.0}, {"name": "Jentram Syn 46", "mpc0": 1.8, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 35.5, "aminic3": 94.4, "phenol3": 75.3, "rpvot3": 73.0, "gwc3": 77.0, "gwo3": 89.0, "mpc6": 33.1, "aminic6": 66.6, "phenol6": 45.1, "rpvot6": 44.0, "gwc6": 86.0, "gwo6": 98.0, "mpc9": 56.6, "aminic9": 53.2, "phenol9": 28.0, "rpvot9": 27.0, "gwc9": 95.0, "gwo9": 100.0, "mpc12": 63.6, "aminic12": 33.4, "phenol12": 15.6, "rpvot12": 22.0, "gwc12": 99.0, "gwo12": 100.0}, {"name": "Shell Turbo S4 GX 32", "mpc0": 1.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 5.8, "aminic3": 96.7, "phenol3": 88.7, "rpvot3": 76.0, "gwc3": 25.0, "gwo3": 1.0, "mpc6": 6.1, "aminic6": 71.7, "phenol6": 83.3, "rpvot6": 63.0, "gwc6": 36.0, "gwo6": 6.0, "mpc9": 7.2, "aminic9": 49.6, "phenol9": 52.4, "rpvot9": 45.0, "gwc9": 34.0, "gwo9": 6.0, "mpc12": 7.8, "aminic12": 32.1, "phenol12": 12.4, "rpvot12": 76.0, "gwc12": 35.0, "gwo12": 29.0}, {"name": "Kluber Summit SH 32", "mpc0": 1.9, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 8.3, "aminic3": 92.9, "phenol3": 38.4, "rpvot3": 59.0, "gwc3": 41.0, "gwo3": 6.0, "mpc6": 12.4, "aminic6": 81.9, "phenol6": 24.6, "rpvot6": 54.0, "gwc6": 27.0, "gwo6": 0.0, "mpc9": 26.9, "aminic9": 62.5, "phenol9": 13.6, "rpvot9": 47.0, "gwc9": 41.0, "gwo9": 0.0, "mpc12": 24.4, "aminic12": 62.5, "phenol12": 10.6, "rpvot12": 46.0, "gwc12": 49.0, "gwo12": 64.0}, {"name": "PetroCanada Turboflo XL", "mpc0": 2.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 10.3, "aminic3": 88.9, "phenol3": 84.3, "rpvot3": 104.0, "gwc3": 33.0, "gwo3": 32.0, "mpc6": 14.8, "aminic6": 85.6, "phenol6": 83.9, "rpvot6": 105.0, "gwc6": 58.0, "gwo6": 4.0, "mpc9": 50.6, "aminic9": 77.9, "phenol9": 65.9, "rpvot9": 93.0, "gwc9": 77.0, "gwo9": 34.0, "mpc12": 51.7, "aminic12": 76.0, "phenol12": 54.1, "rpvot12": 60.0, "gwc12": 88.0, "gwo12": 61.0}, {"name": "PetroCanada Turboflo R&O", "mpc0": 1.7, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 25.8, "aminic3": 51.8, "phenol3": 45.1, "rpvot3": 34.0, "gwc3": 45.0, "gwo3": 69.0, "mpc6": 22.4, "aminic6": 52.8, "phenol6": 13.7, "rpvot6": 30.0, "gwc6": 73.0, "gwo6": 32.0, "mpc9": 36.1, "aminic9": 46.9, "phenol9": 13.2, "rpvot9": 29.0, "gwc9": 77.0, "gwo9": 37.0, "mpc12": 42.8, "aminic12": 29.0, "phenol12": 0.0, "rpvot12": 23.0, "gwc12": 82.0, "gwo12": 93.0}, {"name": "PetroCanada Turboflo LV", "mpc0": 2.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 9.9, "aminic3": 89.1, "phenol3": 0.0, "rpvot3": 83.0, "gwc3": 17.0, "gwo3": 1.0, "mpc6": 6.6, "aminic6": 11.5, "phenol6": 0.0, "rpvot6": 39.0, "gwc6": 29.0, "gwo6": 8.0, "mpc9": 39.7, "aminic9": 0.0, "phenol9": 0.0, "rpvot9": 9.0, "gwc9": 21.0, "gwo9": 2.0, "mpc12": 73.9, "aminic12": 0.0, "phenol12": 0.0, "rpvot12": 9.0, "gwc12": 86.0, "gwo12": 74.0}, {"name": "PetroCanada Turboflo HTS", "mpc0": 1.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 5.2, "aminic3": 80.0, "phenol3": 44.1, "rpvot3": 88.0, "gwc3": 24.0, "gwo3": 8.0, "mpc6": 10.3, "aminic6": 58.2, "phenol6": 35.3, "rpvot6": 81.0, "gwc6": 26.0, "gwo6": 5.0, "mpc9": 12.0, "aminic9": 36.1, "phenol9": 21.1, "rpvot9": 65.0, "gwc9": 34.0, "gwo9": 1.0, "mpc12": 16.6, "aminic12": 19.0, "phenol12": 0.0, "rpvot12": 54.0, "gwc12": 35.0, "gwo12": 13.0}, {"name": "Chevron GST 32", "mpc0": 2.1, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 19.1, "aminic3": 96.1, "phenol3": null, "rpvot3": 91.0, "gwc3": 16.0, "gwo3": 4.0, "mpc6": 70.6, "aminic6": 70.3, "phenol6": null, "rpvot6": 83.0, "gwc6": 75.0, "gwo6": 29.0, "mpc9": 40.0, "aminic9": 51.2, "phenol9": null, "rpvot9": 98.0, "gwc9": 76.0, "gwo9": 18.0, "mpc12": 56.3, "aminic12": 51.2, "phenol12": null, "rpvot12": 90.6, "gwc12": 78.0, "gwo12": 14.0}, {"name": "Chevron GST Advantage EP", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": 9.0, "gwo3": 1.0, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": 14.0, "gwo6": 5.0, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": 23.0, "gwo9": 12.0, "mpc12": 21.1, "aminic12": 48.6, "phenol12": null, "rpvot12": 60.1, "gwc12": 37.0, "gwo12": 12.0}, {"name": "Chevron GST Premium XL", "mpc0": null, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": null, "aminic3": null, "phenol3": null, "rpvot3": null, "gwc3": 16.0, "gwo3": 1.0, "mpc6": null, "aminic6": null, "phenol6": null, "rpvot6": null, "gwc6": 18.0, "gwo6": 6.0, "mpc9": null, "aminic9": null, "phenol9": null, "rpvot9": null, "gwc9": 18.0, "gwo9": 6.0, "mpc12": 19.1, "aminic12": 19.1, "phenol12": null, "rpvot12": 50.3, "gwc12": 24.0, "gwo12": 5.0}, {"name": "Fluitec Infinity TO 32", "mpc0": 4.8, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 2.1, "aminic3": 93.5, "phenol3": null, "rpvot3": 94.0, "gwc3": 13.0, "gwo3": 6.0, "mpc6": 5.2, "aminic6": 86.0, "phenol6": null, "rpvot6": 84.0, "gwc6": 20.0, "gwo6": 0.0, "mpc9": 7.5, "aminic9": 69.1, "phenol9": null, "rpvot9": 57.0, "gwc9": 6.0, "gwo9": 2.0, "mpc12": 8.1, "aminic12": 54.5, "phenol12": null, "rpvot12": 39.8, "gwc12": 17.0, "gwo12": 8.0}, {"name": "Idemitsu Daphne Super", "mpc0": 0.4, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 31.6, "aminic3": 0.529, "phenol3": null, "rpvot3": 0.75, "gwc3": 57.0, "gwo3": 17.0, "mpc6": 47.7, "aminic6": 0.468, "phenol6": null, "rpvot6": 0.56, "gwc6": 64.0, "gwo6": 78.0, "mpc9": 48.8, "aminic9": 0.268, "phenol9": null, "rpvot9": 0.51, "gwc9": 77.0, "gwo9": 82.0, "mpc12": 40.2, "aminic12": 0.213, "phenol12": null, "rpvot12": 44.0, "gwc12": 76.0, "gwo12": 23.0}, {"name": "Mobil DTE 732", "mpc0": 3.7, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 56.2, "aminic3": 87.0, "phenol3": null, "rpvot3": 100.0, "gwc3": 28.0, "gwo3": 77.0, "mpc6": 45.3, "aminic6": 39.0, "phenol6": null, "rpvot6": 88.0, "gwc6": 30.0, "gwo6": 83.0, "mpc9": 33.5, "aminic9": 0.15, "phenol9": null, "rpvot9": 49.0, "gwc9": 46.0, "gwo9": 49.0, "mpc12": 56.2, "aminic12": 14.8, "phenol12": null, "rpvot12": 47.9, "gwc12": 59.0, "gwo12": 80.0}, {"name": "Mobil DTE 832", "mpc0": 1.0, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 45.8, "aminic3": 100.0, "phenol3": null, "rpvot3": 68.0, "gwc3": 39.0, "gwo3": 31.0, "mpc6": 63.0, "aminic6": 75.6, "phenol6": null, "rpvot6": 66.0, "gwc6": null, "gwo6": null, "mpc9": 19.9, "aminic9": 52.1, "phenol9": null, "rpvot9": 24.0, "gwc9": 55.0, "gwo9": 41.0, "mpc12": 45.8, "aminic12": 52.1, "phenol12": null, "rpvot12": 24.1, "gwc12": 85.0, "gwo12": 66.0}, {"name": "Mobil SHC 824", "mpc0": 3.2, "aminic0": null, "phenol0": null, "rpvot0": 100.0, "gwc0": null, "gwo0": null, "mpc3": 15.8, "aminic3": 97.8, "phenol3": null, "rpvot3": 86.0, "gwc3": 11.0, "gwo3": 13.0, "mpc6": 10.3, "aminic6": 92.8, "phenol6": null, "rpvot6": 86.0, "gwc6": 11.0, "gwo6": 33.0, "mpc9": 13.1, "aminic9": 72.6, "phenol9": null, "rpvot9": 0.0, "gwc9": 22.0, "gwo9": 9.0, "mpc12": 15.8, "aminic12": 72.6, "phenol12": null, "rpvot12": 79.8, "gwc12": 16.0, "gwo12": 11.0}]};
+
+// ── Helpers ────────────────────────────────────────────────────
+function sc(v){if(v<=25)return"#16a34a";if(v<=50)return"#ca8a04";if(v<=75)return"#ea580c";return"#dc2626";}
+function pc(v){if(v<=25)return"pg";if(v<=50)return"pm";if(v<=75)return"pp";return"px";}
+function lr(xs,ys){
+  const pairs=xs.map((x,i)=>([x,ys[i]])).filter(p=>p[0]!=null&&p[1]!=null);
+  const n=pairs.length,mx=pairs.reduce((s,p)=>s+p[0],0)/n,my=pairs.reduce((s,p)=>s+p[1],0)/n;
+  const num=pairs.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0);
+  const den=pairs.reduce((s,p)=>s+(p[0]-mx)**2,0);
+  const m=num/den,b=my-m*mx;
+  return{m,b,mn:Math.min(...pairs.map(p=>p[0])),mx:Math.max(...pairs.map(p=>p[0]))};
+}
+Chart.defaults.font.family="IBM Plex Sans,sans-serif";Chart.defaults.font.size=11;
+
+const w12=RAW.w12;
+
+// 1. MPC vs GW Color
+{
+  const xs=w12.map(o=>o.mpc12),ys=w12.map(o=>o.gwc12),{m,b,mn,mx}=lr(xs,ys);
+  new Chart("cMpcColor",{type:"scatter",data:{datasets:[
+    {data:w12.map(o=>{return{x:o.mpc12,y:o.gwc12,n:o.name}}),pointBackgroundColor:w12.map(o=>sc(o.gwc12)),pointBorderColor:w12.map(o=>sc(o.gwc12)),pointRadius:7,pointHoverRadius:9,order:2},
+    {type:"line",data:[{x:mn,y:m*mn+b},{x:mx,y:m*mx+b}],borderColor:"rgba(30,64,175,.35)",borderWidth:2,borderDash:[5,3],pointRadius:0,fill:false,order:1}
+  ]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.type!=="line"?`${c.raw.n}: MPC ${c.raw.x}, GW Color ${c.raw.y}`:null}}},
+  scales:{x:{title:{display:true,text:"MPC ΔE at 12 weeks"},min:0,max:85},y:{title:{display:true,text:"GW Color Score"},min:0,max:105}}}});
+}
+
+// 2. MPC vs Opacity
+{
+  new Chart("cMpcOpacity",{type:"scatter",data:{datasets:[{data:w12.map(o=>{return{x:o.mpc12,y:o.gwo12,n:o.name}}),pointBackgroundColor:"rgba(13,112,103,.75)",pointBorderColor:"rgba(13,112,103,.9)",pointRadius:6,pointHoverRadius:8}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.n}: MPC ${c.raw.x}, Opacity ${c.raw.y}`}}},
+  scales:{x:{title:{display:true,text:"MPC ΔE"},min:0,max:85},y:{title:{display:true,text:"GW Opacity Score"},min:0,max:105}}}});
+}
+
+// 3. Color vs Opacity
+{
+  new Chart("cColorOpacity",{type:"scatter",data:{datasets:[{data:w12.map(o=>{return{x:o.gwc12,y:o.gwo12,n:o.name}}),pointBackgroundColor:w12.map(o=>sc(o.gwc12)),pointBorderColor:w12.map(o=>sc(o.gwc12)),pointRadius:6,pointHoverRadius:8}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.n}: Color ${c.raw.x}, Opacity ${c.raw.y}`}}},
+  scales:{x:{title:{display:true,text:"GW Color Score"},min:0,max:105},y:{title:{display:true,text:"GW Opacity Score"},min:0,max:105}}}});
+}
+
+// 4. RPVOT vs GW Color
+{
+  const d=w12.filter(o=>o.rpvot12!=null);
+  new Chart("cRpvotGwc",{type:"scatter",data:{datasets:[{data:d.map(o=>{return{x:o.rpvot12,y:o.gwc12,n:o.name}}),pointBackgroundColor:d.map(o=>sc(o.gwc12)),pointBorderColor:d.map(o=>sc(o.gwc12)),pointRadius:6,pointHoverRadius:8}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.n}: RPVOT ${c.raw.x}%, GW ${c.raw.y}`}}},
+  scales:{x:{title:{display:true,text:"RPVOT % Retained"},min:0,max:105},y:{title:{display:true,text:"GW Color Score"},min:0,max:105}}}});
+}
+
+// 5. Aminic vs GW Color
+{
+  const d=w12.filter(o=>o.aminic12!=null);
+  new Chart("cAminicGwc",{type:"scatter",data:{datasets:[{data:d.map(o=>{return{x:o.aminic12,y:o.gwc12,n:o.name}}),pointBackgroundColor:d.map(o=>sc(o.gwc12)),pointBorderColor:d.map(o=>sc(o.gwc12)),pointRadius:6,pointHoverRadius:8}]},
+  options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.n}: Aminic ${c.raw.x}%, GW ${c.raw.y}`}}},
+  scales:{x:{title:{display:true,text:"RULER % Aminic Retained"},min:0,max:105},y:{title:{display:true,text:"GW Color Score"},min:0,max:105}}}});
+}
+
+// 6. Weight optimization curve
+{
+  const wr=RAW.weight_results;
+  new Chart("cWeight",{type:"line",data:{
+    labels:wr.map(x=>x[0]+"%"),
+    datasets:[{
+      label:"Pearson r",data:wr.map(x=>x[1]),
+      borderColor:"#1e40af",backgroundColor:"rgba(30,64,175,.08)",
+      borderWidth:2.5,pointRadius:0,fill:true,tension:0.3
+    }]
+  },options:{responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`r = ${c.raw.toFixed(4)} at Color weight ${wr[c.dataIndex][0]}%`}}},
+    scales:{
+      x:{title:{display:true,text:"Color Weight % (0=Opacity only → 100=Color only)"},ticks:{maxTicksLimit:11}},
+      y:{title:{display:true,text:"Pearson r with MPC ΔE"},min:0.60,max:0.82,ticks:{callback:v=>v.toFixed(3)}}
+    }}});
+}
+
+// 7. Weekly trend
+{
+  const wks=["Week 3","Week 6","Week 9","Week 12"];
+  const rs=[0.39,0.4754,0.6465,0.7825];
+  const ns=[21,20,22,38];
+  new Chart("cWeekTrend",{type:"bar",data:{
+    labels:wks,
+    datasets:[{label:"Pearson r (MPC vs GW Color)",data:rs,
+      backgroundColor:rs.map(v=>v<0.5?"#fbbf24":v<0.65?"#f97316":"#1e40af"),borderRadius:4}]
+  },options:{responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`r=${c.raw.toFixed(4)}, n=${ns[c.dataIndex]}`}}},
+    scales:{y:{min:0,max:1,title:{display:true,text:"Pearson r"}},
+      x:{title:{display:true,text:"Time point"}}
+    }}});
+}
+
+// 3B. Confounding check — opacity vs MPC, controlling for color
+new Chart("cRawPartial",{type:"bar",data:{labels:["Raw","Color held constant"],datasets:[{data:[0.633,-0.055],backgroundColor:["#0d7067","#dc2626"],borderRadius:3,barPercentage:0.55}]},
+  options:{maintainAspectRatio:false,responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`opacity–MPC r = ${c.raw}`}}},
+  scales:{y:{min:-0.2,max:0.9,title:{display:true,text:"Opacity–MPC Pearson r"},grid:{color:ctx=>ctx.tick.value===0?"#64748b":"rgba(0,0,0,.06)"}},x:{grid:{display:false}}}}});
+new Chart("cConfound",{type:"bar",data:{labels:["MPC ΔE variance"],datasets:[
+  {label:"Color only · 21.3%",data:[21.3],backgroundColor:"#1e40af"},
+  {label:"Shared / confounded · 39.9%",data:[39.9],backgroundColor:"#92530c"},
+  {label:"Opacity only · 0.1%",data:[0.1],backgroundColor:"#0d7067"},
+  {label:"Unexplained · 38.6%",data:[38.6],backgroundColor:"#cbd5e1"}]},
+  options:{indexAxis:"y",maintainAspectRatio:false,responsive:true,
+    plugins:{legend:{position:"bottom",labels:{boxWidth:12,padding:8,font:{size:10}}},tooltip:{callbacks:{label:c=>`${c.dataset.label}`}}},
+    scales:{x:{stacked:true,max:100,title:{display:true,text:"% of variance in MPC ΔE"}},y:{stacked:true,grid:{display:false}}}}});
+
+new Chart("cUnique",{type:"bar",data:{
+  labels:["MPC ΔE","RPVOT % vs new","RULER % aminic"],
+  datasets:[
+    {label:"Opacity (color held constant)",data:[-0.055,-0.393,0.044],backgroundColor:["rgba(13,112,103,.3)","#0d7067","rgba(13,112,103,.3)"],borderColor:"#0d7067",borderWidth:1,borderRadius:3},
+    {label:"Color (opacity held constant)",data:[0.596,0.018,-0.121],backgroundColor:["#1e40af","rgba(30,64,175,.3)","rgba(30,64,175,.3)"],borderColor:"#1e40af",borderWidth:1,borderRadius:3}
+  ]},
+  options:{indexAxis:"y",responsive:true,
+    plugins:{legend:{position:"top",labels:{boxWidth:12,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>c.dataset.label+": r="+(c.raw>=0?"+":"")+c.raw}}},
+    scales:{x:{min:-0.7,max:0.7,title:{display:true,text:"Partial correlation r (other glassware score held constant)"},grid:{color:ctx=>ctx.tick.value===0?"#6b7280":"rgba(0,0,0,.06)"}},
+      y:{grid:{display:false}}}}});
+
+
+/* ================= OLS GLASSWARE PREDICTOR ================= */
+const MODELS={"ols": {"color": {"b": [26.01553, 1.01612, -0.36954, 0.26738], "std": [0.748, -0.306, 0.205], "p": [0.0, 0.0052, 0.0538], "r2": 0.704, "cv": 0.618, "rmse": 17.7}, "opacity": {"b": [31.79027, 0.90362, -0.72503, 0.39731], "std": [0.55, -0.497, 0.251], "p": [0.0, 0.0001, 0.0378], "r2": 0.619, "cv": 0.502, "rmse": 24.4}}};
+const PVARS=[{k:"mpc",lab:"MPC ΔE",min:0,max:80,step:0.5,def:40},{k:"rpvot",lab:"RPVOT % vs new",min:0,max:100,step:1,def:50},{k:"aminic",lab:"RULER % aminic",min:0,max:100,step:1,def:39}];
+let olsCharts=null;
+function sevPill(v){return v<=25?["Good","pg"]:v<=50?["Moderate","pm"]:v<=75?["Poor","pp"]:["Extremely poor","px"];}
+function linPred(b,x){let p=b[0];for(let i=0;i<x.length;i++)p+=b[i+1]*x[i];return Math.max(0,Math.min(100,p));}
+function buildInputs(cid,pfx,cb){document.getElementById(cid).innerHTML=PVARS.map(f=>`<div class="pfield"><div class="pf-h"><span>${f.lab}</span><b id="${pfx}v-${f.k}">${f.def}</b></div><input type="range" id="${pfx}-${f.k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.def}"></div>`).join("");document.querySelectorAll("#"+cid+" input").forEach(el=>el.addEventListener("input",cb));}
+function readInputs(pfx){return PVARS.map(f=>+document.getElementById(pfx+"-"+f.k).value);}
+function syncVals(pfx){PVARS.forEach(f=>{document.getElementById(pfx+"v-"+f.k).textContent=document.getElementById(pfx+"-"+f.k).value;});}
+function predBox(lab,v,rm){const s=sevPill(v);return `<div class="predbox"><div class="pl">Predicted ${lab}</div><div class="pv">${v.toFixed(0)}</div><div class="pu">± ${rm.toFixed(0)} (RMSE) · <span class="pill ${s[1]}">${s[0]}</span></div></div>`;}
+function pvaScatter(id,lab,ptsFn){return new Chart(id,{type:"scatter",data:{datasets:[
+  {data:ptsFn(),pointBackgroundColor:"rgba(30,64,175,.7)",pointBorderColor:"rgba(30,64,175,.9)",pointRadius:5,pointHoverRadius:7,order:2},
+  {type:"line",data:[{x:0,y:0},{x:100,y:100}],borderColor:"rgba(0,0,0,.25)",borderWidth:1.5,borderDash:[5,3],pointRadius:0,order:1}
+]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw&&c.raw.n?`${c.raw.n}: actual ${c.raw.x}, predicted ${c.raw.y.toFixed(0)}`:null}}},scales:{x:{title:{display:true,text:"Actual "+lab},min:0,max:105},y:{title:{display:true,text:"Predicted "+lab},min:0,max:105}}}});}
+function olsTable(tgt,id){const m=MODELS.ols[tgt],vars=["MPC ΔE","RPVOT % vs new","RULER % aminic"];
+  let t=`<tr><th>Term</th><th>Coefficient</th><th>Std. coef</th><th>p-value</th></tr>`;
+  t+=`<tr><td style="font-weight:500">Intercept</td><td style="font-family:'IBM Plex Mono',monospace">${m.b[0].toFixed(2)}</td><td>—</td><td>—</td></tr>`;
+  vars.forEach((v,j)=>{const p=m.p[j],sig=p<0.05;t+=`<tr><td style="font-weight:500">${v}</td><td style="font-family:'IBM Plex Mono',monospace">${m.b[j+1]>=0?"+":""}${m.b[j+1].toFixed(3)}</td><td style="font-family:'IBM Plex Mono',monospace">${m.std[j]>=0?"+":""}${m.std[j].toFixed(2)}</td><td>${p<0.001?"<0.001":p.toFixed(3)} ${sig?'<span class="pill pg">sig</span>':'<span style="color:var(--ink3);font-size:10px">n.s.</span>'}</td></tr>`;});
+  document.getElementById(id).innerHTML=t;}
+function renderOls(){syncVals("ols");const x=readInputs("ols");
+  document.getElementById("olsOut").innerHTML=predBox("GW Color",linPred(MODELS.ols.color.b,x),MODELS.ols.color.rmse)+predBox("GW Opacity",linPred(MODELS.ols.opacity.b,x),MODELS.ols.opacity.rmse);
+  const c=MODELS.ols.color,o=MODELS.ols.opacity;
+  document.getElementById("olsQual").innerHTML=`Color: R² ${c.r2.toFixed(2)} · CV R² ${c.cv.toFixed(2)} · RMSE ${c.rmse}&nbsp;&nbsp;|&nbsp;&nbsp;Opacity: R² ${o.r2.toFixed(2)} · CV R² ${o.cv.toFixed(2)} · RMSE ${o.rmse}`;}
+function buildOlsCharts(){if(olsCharts)return;olsCharts={};
+  olsCharts.color=pvaScatter("cOlsColor","GW Color",()=>RAW.w12.map(o=>({x:o.gwc12,y:linPred(MODELS.ols.color.b,[o.mpc12,o.rpvot12,o.aminic12]),n:o.name})));
+  olsCharts.opacity=pvaScatter("cOlsOpacity","GW Opacity",()=>RAW.w12.map(o=>({x:o.gwo12,y:linPred(MODELS.ols.opacity.b,[o.mpc12,o.rpvot12,o.aminic12]),n:o.name})));}
+document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll(".tabpanel").forEach(p=>{p.hidden=(p.id!==b.dataset.tab);});
+  if(b.dataset.tab==="tab-ols")buildOlsCharts();
+  document.querySelectorAll("#"+b.dataset.tab+" canvas").forEach(cv=>{const ch=(window.Chart&&Chart.getChart)?Chart.getChart(cv):null;if(ch)ch.resize();});
+}));
+buildInputs("olsIn","ols",renderOls); olsTable("color","olsTblColor"); olsTable("opacity","olsTblOpacity"); renderOls();
+
+
+/* ===== pass/fail analyzer (isolated) ===== */
+(function(){
+
+/*DATA-START*/
+const OILS=[
+{name:"Turbine Syn 46",mpc:57.9,ruler:31.0,rpvot:23,color:98,opacity:99},
+{name:"Jentram Syn 46",mpc:63.6,ruler:33.4,rpvot:22,color:99,opacity:100},
+{name:"Shell Turbo S4 GX 32",mpc:7.8,ruler:32.1,rpvot:76,color:35,opacity:29},
+{name:"Kluber Summit SH 32",mpc:24.4,ruler:62.5,rpvot:46,color:49,opacity:64},
+{name:"PetroCanada Turboflo XL",mpc:51.7,ruler:76,rpvot:60,color:88,opacity:61},
+{name:"PetroCanada Turboflo R&O",mpc:42.8,ruler:29,rpvot:23,color:82,opacity:93},
+{name:"PetroCanada Turboflo LV",mpc:73.9,ruler:0,rpvot:9,color:86,opacity:74},
+{name:"PetroCanada Turboflo HTS",mpc:16.6,ruler:19,rpvot:54,color:35,opacity:13},
+{name:"Castrol Perfecto SN 46",mpc:46,ruler:56.8,rpvot:95.9,color:53,opacity:51},
+{name:"Castrol Perfecto XEP 46",mpc:77.5,ruler:26.1,rpvot:33.1,color:90,opacity:85},
+{name:"Cepsa HD Turbinas 46",mpc:62,ruler:43.2,rpvot:36,color:77,opacity:48},
+{name:"Chevron GST 32",mpc:56.3,ruler:51.2,rpvot:90.6,color:78,opacity:14},
+{name:"Chevron GST Advantage EP",mpc:21.1,ruler:48.6,rpvot:60.1,color:37,opacity:12},
+{name:"Chevron GST Premium XL",mpc:19.1,ruler:19.1,rpvot:50.3,color:24,opacity:5},
+{name:"Fluitec Infinity TO 32",mpc:8.1,ruler:54.5,rpvot:39.8,color:17,opacity:8},
+{name:"Fuchs Eterna 32",mpc:35,ruler:35,rpvot:37,color:77,opacity:81},
+{name:"Idemitsu Daphne Super",mpc:40.2,ruler:21.3,rpvot:44,color:76,opacity:23},
+{name:"Kluber Summit SH46",mpc:36,ruler:49.3,rpvot:91,color:26,opacity:11},
+{name:"Kluber Summit SH32",mpc:27,ruler:63,rpvot:46,color:44,opacity:62},
+{name:"Mobil DTE 732",mpc:56.2,ruler:14.8,rpvot:47.9,color:59,opacity:80},
+{name:"Mobil DTE 732 Geared",mpc:55.2,ruler:34.8,rpvot:57.5,color:81,opacity:91},
+{name:"Mobil DTE 832",mpc:45.8,ruler:52.1,rpvot:24.1,color:85,opacity:66},
+{name:"Mobil DTE 932 GT",mpc:17.2,ruler:31.3,rpvot:70.2,color:14,opacity:1},
+{name:"Mobil SHC 824",mpc:15.8,ruler:72.6,rpvot:79.8,color:16,opacity:11},
+{name:"Mobil SHC 832 Ultra",mpc:31.2,ruler:67.5,rpvot:68.4,color:60,opacity:45},
+{name:"Petromin Turbo Compressor 46",mpc:59.8,ruler:34.8,rpvot:33,color:93,opacity:94},
+{name:"Petromin Turbo Compressor AX46",mpc:43.2,ruler:37.8,rpvot:60,color:47,opacity:3},
+{name:"Petronas Jenteram Syn 46",mpc:63.6,ruler:33,rpvot:22,color:99,opacity:100},
+{name:"Repsol Turbo Aires Plus 46",mpc:39.6,ruler:39.6,rpvot:47,color:48,opacity:32},
+{name:"Shell NG PAG 32",mpc:70,ruler:0,rpvot:4.7,color:100,opacity:97},
+{name:"Shell Turbo S4 X32",mpc:24.5,ruler:24.6,rpvot:64.8,color:17,opacity:5},
+{name:"Shell Turbo T32",mpc:15.4,ruler:21.3,rpvot:45.4,color:17,opacity:20},
+{name:"Swepco 702-32",mpc:62.2,ruler:57,rpvot:56.8,color:46,opacity:55},
+{name:"Total Peslia GT 32",mpc:10.6,ruler:80.6,rpvot:88.3,color:72,opacity:54},
+{name:"Total Preslia EVO",mpc:8.9,ruler:84.7,rpvot:34.9,color:25,opacity:2},
+{name:"V30-44-05",mpc:73.8,ruler:68,rpvot:38,color:null,opacity:null},
+{name:"V30-44-08",mpc:71.1,ruler:49,rpvot:32,color:null,opacity:null},
+{name:"V30-44-09",mpc:67.3,ruler:35.4,rpvot:15,color:null,opacity:null},
+{name:"Shell Turbo S4",mpc:28,ruler:45,rpvot:87,color:null,opacity:null},
+{name:"Petromin TCO",mpc:38.8,ruler:44,rpvot:17,color:null,opacity:null},
+{name:"V30-44-05 DECON",mpc:27.7,ruler:69,rpvot:37,color:null,opacity:null},
+{name:"V30-44-08 DECON",mpc:16.8,ruler:43.7,rpvot:33,color:null,opacity:null},
+{name:"Castrol 043A",mpc:46.2,ruler:7.9,rpvot:40,color:44,opacity:22},
+{name:"Castrol 028A",mpc:50.4,ruler:15.0,rpvot:46,color:34,opacity:3},
+{name:"Castrol 038A",mpc:44.7,ruler:38.5,rpvot:33,color:70,opacity:38},
+{name:"Castrol 037A",mpc:64.3,ruler:27.9,rpvot:19,color:92,opacity:90},
+{name:"Castrol 042A",mpc:17.6,ruler:17.1,rpvot:44,color:23,opacity:2},
+{name:"Castrol 044A",mpc:65.6,ruler:51.6,rpvot:51,color:85,opacity:66},
+{name:"Mobil DTE 746",mpc:36.4,ruler:40.4,rpvot:25,color:80,opacity:64},
+{name:"TurboNycoil 601",mpc:11.8,ruler:11.2,rpvot:61,color:11,opacity:1},
+{name:"Mobil Jet Oil CI",mpc:73.1,ruler:11.8,rpvot:94,color:65,opacity:11}
+];
+/*DATA-END*/
+
+const CRITERIA=[
+  {key:"mpc",    label:"12wk MPC ΔE",     dir:"max", min:0, max:100, step:0.5, def:30, unit:"ΔE"},
+  {key:"ruler",  label:"RULER % Aminic",  dir:"min", min:0, max:100, step:1,   def:25, unit:"%"},
+  {key:"rpvot",  label:"RPVOT % vs New",  dir:"min", min:0, max:100, step:1,   def:25, unit:"%"},
+  {key:"color",  label:"GW Color Score",  dir:"max", min:0, max:100, step:1,   def:50, unit:""},
+  {key:"opacity",label:"GW Opacity Score",dir:"max", min:0, max:100, step:1,   def:50, unit:""}
+];
+
+const thresholds={};
+CRITERIA.forEach(c=>thresholds[c.key]=c.def);
+let filter="all";
+let sortKey="name", sortAsc=true;
+
+function critPass(c,v){
+  if(v===null||v===undefined) return null;              // no data
+  return c.dir==="max" ? v<=thresholds[c.key] : v>=thresholds[c.key];
+}
+function evalOil(o){
+  const res={};
+  let overall=true, any=false;
+  CRITERIA.forEach(c=>{
+    const p=critPass(c,o[c.key]);
+    res[c.key]=p;
+    if(p!==null){any=true; if(!p) overall=false;}
+  });
+  res.overall=any?overall:null;
+  return res;
+}
+
+function fmt(c,v){
+  if(v===null||v===undefined)return "—";
+  const s=(Math.round(v*10)/10).toString();
+  return c.unit==="%"?s+"%":s;
+}
+
+/* ---- sliders ---- */
+function buildSliders(){
+  const host=document.getElementById("sliders");
+  host.innerHTML="";
+  CRITERIA.forEach(c=>{
+    const div=document.createElement("div");
+    div.className="crit";
+    div.innerHTML=
+      `<div class="name">${c.label}</div>`+
+      `<div class="rule">pass <b>${c.dir==="max"?"≤":"≥"} <span id="rl-${c.key}"></span></b></div>`+
+      `<div class="val"><input type="number" id="nm-${c.key}" min="${c.min}" max="${c.max}" step="${c.step}">`+
+      `<span class="unit">${c.unit||"score"} · range ${c.min}–${c.max}</span></div>`+
+      `<input type="range" id="sl-${c.key}" min="${c.min}" max="${c.max}" step="${c.step}">`+
+      `<div class="count" id="ct-${c.key}"></div>`;
+    host.appendChild(div);
+    const sl=div.querySelector(`#sl-${c.key}`), nm=div.querySelector(`#nm-${c.key}`);
+    sl.addEventListener("input",()=>{thresholds[c.key]=+sl.value; nm.value=sl.value; render();});
+    nm.addEventListener("input",()=>{
+      let v=+nm.value; if(isNaN(v))return;
+      v=Math.min(c.max,Math.max(c.min,v));
+      thresholds[c.key]=v; sl.value=v; render();
+    });
+  });
+}
+function syncSliders(){
+  CRITERIA.forEach(c=>{
+    document.getElementById(`sl-${c.key}`).value=thresholds[c.key];
+    document.getElementById(`nm-${c.key}`).value=thresholds[c.key];
+  });
+}
+
+/* ---- table ---- */
+function buildHead(){
+  const cols=[{key:"name",label:"Oil"}]
+    .concat(CRITERIA.map(c=>({key:c.key,label:c.label,dir:c.dir})))
+    .concat([{key:"overall",label:"Result"}]);
+  const tr=document.createElement("tr");
+  cols.forEach(col=>{
+    const th=document.createElement("th");
+    th.innerHTML=col.label+(col.dir?` <span class="dir">${col.dir==="max"?"↓":"↑"}</span>`:"")+
+      `<span id="arr-${col.key}"></span>`;
+    th.addEventListener("click",()=>{
+      if(sortKey===col.key) sortAsc=!sortAsc; else {sortKey=col.key; sortAsc=true;}
+      render();
+    });
+    tr.appendChild(th);
+  });
+  const thead=document.getElementById("thead");
+  thead.innerHTML=""; thead.appendChild(tr);
+}
+
+function render(){
+  syncSliders();
+  const evals=OILS.map(o=>({oil:o,r:evalOil(o)}));
+
+  // summary + per-criterion counts
+  const pass=evals.filter(e=>e.r.overall===true).length;
+  const fail=evals.filter(e=>e.r.overall===false).length;
+  document.getElementById("nPass").textContent=pass;
+  document.getElementById("nFail").textContent=fail;
+  document.getElementById("nTotal").textContent=OILS.length;
+  CRITERIA.forEach(c=>{
+    const have=evals.filter(e=>e.r[c.key]!==null);
+    const ok=have.filter(e=>e.r[c.key]===true).length;
+    document.getElementById(`ct-${c.key}`).innerHTML=`<b>${ok}</b> of ${have.length} oils pass`;
+  });
+
+  // sort
+  const rows=evals.slice().sort((a,b)=>{
+    let x,y;
+    if(sortKey==="name"){x=a.oil.name.toLowerCase();y=b.oil.name.toLowerCase();}
+    else if(sortKey==="overall"){x=a.r.overall===true?2:(a.r.overall===false?1:0);y=b.r.overall===true?2:(b.r.overall===false?1:0);}
+    else {x=a.oil[sortKey];y=b.oil[sortKey]; if(x===null)x=sortAsc?Infinity:-Infinity; if(y===null)y=sortAsc?Infinity:-Infinity;}
+    return (x<y?-1:x>y?1:0)*(sortAsc?1:-1);
+  });
+
+  // sort arrows
+  document.querySelectorAll("[id^=arr-]").forEach(s=>s.textContent="");
+  const arr=document.getElementById("arr-"+sortKey);
+  if(arr)arr.textContent=sortAsc?" ▲":" ▼";
+
+  // body
+  const tbody=document.getElementById("tbody");
+  tbody.innerHTML="";
+  rows.forEach(({oil,r})=>{
+    if(filter==="pass"&&r.overall!==true)return;
+    if(filter==="fail"&&r.overall!==false)return;
+    const tr=document.createElement("tr");
+    let html=`<td class="oil" title="${oil.name}">${oil.name}</td>`;
+    CRITERIA.forEach(c=>{
+      const p=r[c.key];
+      const cls=p===null?"na":(p?"ok":"bad");
+      const txt=p===null?"—":(p?"✓ Pass":"✕ Fail");
+      html+=`<td class="c ${cls}">${txt}</td>`;
+    });
+    const badge=r.overall===null?`<span class="badge fail" style="background:var(--gray-mid)">N/A</span>`
+      :(r.overall?`<span class="badge pass">PASS</span>`:`<span class="badge fail">FAIL</span>`);
+    html+=`<td>${badge}</td>`;
+    tr.innerHTML=html;
+    tbody.appendChild(tr);
+  });
+
+  // rule labels
+  CRITERIA.forEach(c=>{
+    document.getElementById(`rl-${c.key}`).textContent=thresholds[c.key]+(c.unit==="%"?"%":"");
+  });
+}
+
+/* ---- filters & reset ---- */
+document.querySelectorAll(".chip").forEach(ch=>{
+  ch.addEventListener("click",()=>{
+    document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
+    ch.classList.add("on");
+    filter=ch.dataset.f;
+    render();
+  });
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  CRITERIA.forEach(c=>thresholds[c.key]=c.def);
+  render();
+});
+
+buildSliders();
+buildHead();
+render();
+
+
+})();
+</script>
+</body>
+</html>
